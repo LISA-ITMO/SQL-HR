@@ -4,7 +4,7 @@
 
 [Задачи команды](https://github.com/orgs/LISA-ITMO/projects/8) · [Четыре индикатора ML Engineer](method/krm_pilot_notes.md) · [Пример JSON](method/output_example.md)
 
-[Критерии ML Engineer](method/rubric/README.md)
+[Критерии ML Engineer](method/rubric/README.md) · [Инструкция v0.1](method/rubric/review.md)
 
 ## С чего начать
 
