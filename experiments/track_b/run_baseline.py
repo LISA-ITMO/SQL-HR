@@ -1,0 +1,202 @@
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+from time import perf_counter
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+
+PROMPT_PATH = Path(__file__).with_name("prompts") / "b1_v1.txt"
+
+
+def index_by(items, key):
+    index = {}
+    for item in items:
+        value = item[key]
+        if not isinstance(value, str) or not value or value in index:
+            raise ValueError(f"Invalid or repeated {key}")
+        index[value] = item
+    return index
+
+
+def check_references(ids, index, label):
+    if not isinstance(ids, list) or any(item not in index for item in ids):
+        raise ValueError(f"Unknown or invalid {label}")
+
+
+def build_output(profile, answer):
+    requirement = profile["requirement"]
+    rubric = index_by(requirement["criteria"], "criterion_id")
+    documents = {
+        (doc["document_id"], doc["page"], doc["field"]): doc for doc in profile["documents"]
+    }
+    evidence = []
+    for citation in index_by(answer["evidence"], "evidence_id").values():
+        source = documents[(citation["document_id"], citation["page"], citation["field"])]
+        quote = citation["quote"]
+        if not isinstance(quote, str) or not quote.strip():
+            raise ValueError("Empty or invalid quote")
+        start = source["text"].find(quote)
+        if start < 0 or source["text"].find(quote, start + 1) >= 0:
+            raise ValueError("Quote must occur exactly once in its source")
+        location = {key: value for key, value in source.items() if key != "text"}
+        location.update(start=start, end=start + len(quote))
+        evidence.append({"evidence_id": citation["evidence_id"], "source": location, "quote": quote})
+
+    evidence_index = index_by(evidence, "evidence_id")
+    facts = index_by(answer["extracted_facts"], "fact_id")
+    for fact in facts.values():
+        check_references(fact["evidence_ids"], evidence_index, "fact evidence_ids")
+        check_references(fact["supported_criteria"], rubric, "fact supported_criteria")
+        if not fact["evidence_ids"]:
+            raise ValueError("Every fact must have evidence")
+
+    criteria = index_by(answer["criteria"], "criterion_id")
+    if criteria.keys() != rubric.keys():
+        raise ValueError("The answer must assess exactly the criteria in the rubric")
+    for criterion_id, criterion in criteria.items():
+        check_references(criterion["evidence_ids"], evidence_index, "criterion evidence_ids")
+        check_references(criterion["fact_ids"], facts, "criterion fact_ids")
+        status = criterion["status"]
+        applicable = criterion["applicable"]
+        if status not in ("SUPPORTED", "NOT_SUPPORTED", "NOT_APPLICABLE"):
+            raise ValueError("Invalid criterion status")
+        if applicable is not None and not isinstance(applicable, bool):
+            raise ValueError("Invalid criterion applicability")
+        if (applicable is False) != (status == "NOT_APPLICABLE"):
+            raise ValueError("Criterion status disagrees with applicability")
+        if rubric[criterion_id].get("applicable_when") == "always" and applicable is not True:
+            raise ValueError("An unconditional criterion must be applicable")
+        if status == "SUPPORTED" and not criterion["evidence_ids"]:
+            raise ValueError("A supported criterion must cite evidence")
+        if not isinstance(criterion["reason"], str) or not criterion["reason"].strip():
+            raise ValueError("Every criterion must have a reason")
+        criterion.update(description=rubric[criterion_id]["description"], required=rubric[criterion_id]["required"])
+
+    assessment = answer["assessment"]
+    check_references(assessment["evidence_ids"], evidence_index, "assessment evidence_ids")
+    if assessment["state"] not in ("SUPPORTED", "PARTIAL", "INSUFFICIENT"):
+        raise ValueError("Invalid assessment state")
+    if not isinstance(assessment["defer_to_human"], bool):
+        raise ValueError("defer_to_human must be a boolean")
+    defer_reason = assessment["defer_reason"]
+    if assessment["defer_to_human"]:
+        if not isinstance(defer_reason, str) or not defer_reason.strip():
+            raise ValueError("Manual review requires a reason")
+    elif defer_reason is not None:
+        raise ValueError("defer_reason must be null if no review is required")
+    if assessment["conflict_status"] not in ("none_detected", "resolved", "unresolved"):
+        raise ValueError("Invalid conflict status")
+    for key in ("conflicts", "counterevidence", "reason_codes"):
+        if not isinstance(assessment[key], list):
+            raise ValueError(f"{key} must be an array")
+    if not isinstance(assessment["reason"], str) or not assessment["reason"].strip():
+        raise ValueError("Assessment must have a reason")
+    assessment["covered_criteria"] = [key for key, row in criteria.items() if row["status"] == "SUPPORTED"]
+    assessment["missing_criteria"] = [
+        key for key, row in criteria.items() if row["required"] and row["status"] == "NOT_SUPPORTED"
+    ]
+
+    return {
+        **{key: profile[key] for key in ("candidate_id", "role", "krm_version")},
+        **{key: requirement[key] for key in ("competency_id", "requirement_id", "target_level")},
+        "evidence": evidence,
+        "extracted_facts": list(facts.values()),
+        "criteria": list(criteria.values()),
+        "assessment": assessment,
+    }
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run a Track B method on one candidate and requirement.")
+    parser.add_argument("--method", choices=("b1",), required=True)
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True, help="A new directory for this run.")
+    parser.add_argument("--model", default=os.environ.get("MODEL"))
+    parser.add_argument("--base-url", default=os.environ.get("BASE_URL"))
+    parser.add_argument("--max-tokens", type=int, default=os.environ.get("LLM_MAX_TOKENS", "2048"))
+    parser.add_argument("--timeout", type=float, default=60)
+    args = parser.parse_args()
+    if not args.model or not args.base_url:
+        parser.error("Set MODEL and BASE_URL or pass --model and --base-url.")
+    if args.max_tokens < 1 or args.timeout <= 0:
+        parser.error("The token limit and timeout must be positive.")
+    try:
+        args.output_dir.mkdir(parents=True)
+    except OSError as error:
+        parser.exit(1, f"Cannot create run directory: {error}\n")
+
+    started = perf_counter()
+    log = {
+        "run_id": args.output_dir.name,
+        "pipeline": args.method.upper(),
+        "model_requested": args.model,
+        "prompt_version": PROMPT_PATH.stem,
+        "parameters": {"temperature": 0, "max_tokens": args.max_tokens, "timeout_seconds": args.timeout},
+        "tokens": None,
+        "calls": 0,
+        "run_status": "input_error",
+    }
+    try:
+        source = json.loads(args.input.read_text(encoding="utf-8"))
+        profile = {key: source[key] for key in ("candidate_id", "role", "krm_version", "documents", "rubric_version")}
+        requirement = source["requirement"]
+        profile["requirement"] = {
+            key: requirement[key] for key in ("requirement_id", "competency_id", "target_level", "criteria")
+        }
+        prompt = PROMPT_PATH.read_text(encoding="utf-8")
+        log.update(candidate_id=profile["candidate_id"], requirement_id=requirement["requirement_id"],
+                   rubric_version=profile["rubric_version"], prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest())
+        payload = {
+            "model": args.model,
+            "temperature": 0,
+            "max_tokens": args.max_tokens,
+            "messages": [
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": json.dumps(profile, ensure_ascii=False)},
+            ],
+        }
+        headers = {"Content-Type": "application/json"}
+        api_key = os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY")
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        log["run_status"] = "request_error"
+        request = Request(f"{args.base_url.rstrip('/')}/chat/completions", json.dumps(payload).encode(), headers)
+        log["calls"] = 1
+        with urlopen(request, timeout=args.timeout) as response:
+            completion = json.load(response)
+        log["run_status"] = "invalid_response"
+        log["model_reported"] = completion.get("model")
+        log["tokens"] = completion.get("usage")
+        choice = completion["choices"][0]
+        log["finish_reason"] = choice.get("finish_reason")
+        if not isinstance(choice["message"]["content"], str):
+            raise ValueError("The model did not return text")
+        output = build_output(profile, json.loads(choice["message"]["content"]))
+        log["run_status"] = "write_error"
+        output["metadata"] = {**log, "run_status": "success"}
+        write_json(args.output_dir / "assessment.json", output)
+        log["run_status"] = "success"
+    except HTTPError as error:
+        log.update(error_type="http_error", http_status=error.code)
+    except (TimeoutError, URLError) as error:
+        cause = getattr(error, "reason", error)
+        log["error_type"] = "timeout" if isinstance(cause, TimeoutError) else "connection_error"
+    except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
+        log["error_type"] = type(error).__name__
+        if log["run_status"] == "invalid_response" and type(error) is ValueError:
+            log["error_detail"] = str(error)
+    log["elapsed_seconds"] = round(perf_counter() - started, 3)
+    write_json(args.output_dir / "run.json", log)
+    if log["run_status"] != "success":
+        parser.exit(1, f"B1 failed ({log['run_status']}). See run.json.\n")
+
+
+if __name__ == "__main__":
+    main()
