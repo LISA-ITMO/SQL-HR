@@ -3,12 +3,32 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 from time import perf_counter
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
 PROMPT_PATH = Path(__file__).with_name("prompts") / "b1_v1.txt"
+ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
+ENV_KEYS = {"MODEL", "BASE_URL", "API_KEY", "OPENAI_API_KEY", "LLM_MAX_TOKENS"}
+
+
+def read_project_env(path):
+    try:
+        contents = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return {}
+    values = {}
+    for line in contents.splitlines():
+        key, separator, value = line.strip().removeprefix("export ").partition("=")
+        key = key.strip()
+        if not separator or key not in ENV_KEYS:
+            continue
+        match = re.fullmatch(r'''(?:"([^"]*)"|'([^']*)'|([^\s#]+))\s*(?:#.*)?''', value.strip())
+        if match:
+            values[key] = next(group for group in match.groups() if group is not None)
+    return values
 
 
 def index_by(items, key):
@@ -118,13 +138,24 @@ def main():
     parser.add_argument("--method", choices=("b1",), required=True)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True, help="A new directory for this run.")
-    parser.add_argument("--model", default=os.environ.get("MODEL"))
-    parser.add_argument("--base-url", default=os.environ.get("BASE_URL"))
-    parser.add_argument("--max-tokens", type=int, default=os.environ.get("LLM_MAX_TOKENS", "2048"))
+    parser.add_argument("--model")
+    parser.add_argument("--base-url")
+    parser.add_argument("--max-tokens", type=int)
     parser.add_argument("--timeout", type=float, default=60)
     args = parser.parse_args()
+    try:
+        project_env = read_project_env(ENV_PATH)
+    except (OSError, UnicodeError):
+        parser.error("Cannot read the project .env file.")
+    args.model = args.model or os.environ.get("MODEL") or project_env.get("MODEL")
+    args.base_url = args.base_url or os.environ.get("BASE_URL") or project_env.get("BASE_URL")
+    if args.max_tokens is None:
+        try:
+            args.max_tokens = int(os.environ.get("LLM_MAX_TOKENS") or project_env.get("LLM_MAX_TOKENS") or "2048")
+        except ValueError:
+            parser.error("LLM_MAX_TOKENS must be an integer.")
     if not args.model or not args.base_url:
-        parser.error("Set MODEL and BASE_URL or pass --model and --base-url.")
+        parser.error("Set MODEL and BASE_URL in the project .env or environment, or pass --model and --base-url.")
     if args.max_tokens < 1 or args.timeout <= 0:
         parser.error("The token limit and timeout must be positive.")
     try:
@@ -164,6 +195,8 @@ def main():
         }
         headers = {"Content-Type": "application/json"}
         api_key = os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY")
+        if not api_key and args.base_url.rstrip("/") == project_env.get("BASE_URL", "").rstrip("/"):
+            api_key = project_env.get("API_KEY") or project_env.get("OPENAI_API_KEY")
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         log["run_status"] = "request_error"

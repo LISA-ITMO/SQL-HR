@@ -1,5 +1,6 @@
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -34,23 +35,26 @@ class B1Test(unittest.TestCase):
             },
         }
 
-    def run_b1(self, output_dir):
+    def run_b1(self, output_dir, *, env_file=None, cli=None, environ=None):
         completion = {
             "model": "mock-model", "usage": {"total_tokens": 10},
             "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(self.answer)}}],
         }
-        args = ["run_baseline.py", "--method", "b1", "--input", str(FIXTURE), "--output-dir", str(output_dir),
-                "--model", "mock-model", "--base-url", "http://localhost/v1"]
-        with patch("sys.argv", args), patch.object(run_baseline, "urlopen") as request:
+        args = ["run_baseline.py", "--method", "b1", "--input", str(FIXTURE), "--output-dir", str(output_dir)]
+        if cli is None:
+            cli = ["--model", "mock-model", "--base-url", "http://localhost/v1"]
+        with (patch("sys.argv", args + cli), patch.dict(os.environ, environ or {}, clear=True),
+              patch.object(run_baseline, "ENV_PATH", env_file or output_dir.parent / ".env"),
+              patch.object(run_baseline, "urlopen") as request):
             request.return_value = io.StringIO(json.dumps(completion))
             run_baseline.main()
-            payload = json.loads(request.call_args.args[0].data)
-            return json.loads(payload["messages"][1]["content"])
+            return request.call_args.args[0]
 
     def test_b1_validates_unicode_quotes_and_keeps_expected_answer_out_of_input(self):
         with tempfile.TemporaryDirectory() as path:
             output_dir = Path(path) / "run"
-            payload = self.run_b1(output_dir)
+            request = json.loads(self.run_b1(output_dir).data)
+            payload = json.loads(request["messages"][1]["content"])
             result = json.loads((output_dir / "assessment.json").read_text(encoding="utf-8"))
             log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
         self.assertNotIn("assessment", payload)
@@ -61,6 +65,25 @@ class B1Test(unittest.TestCase):
         self.assertEqual(result["assessment"]["missing_criteria"], ["C3"])
         self.assertEqual(log["run_status"], "success")
         self.assertEqual(log["tokens"], {"total_tokens": 10})
+
+    def test_b1_loads_project_env_without_requiring_exported_variables(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            env_file = root / ".env"
+            env_file.write_text('MODEL="file-model"\nBASE_URL=http://localhost/v1\n'
+                                'API_KEY=file-token\nLLM_MAX_TOKENS=700 # budget\n', encoding="utf-8")
+            request = self.run_b1(root / "from-file", env_file=env_file, cli=[])
+            overridden = self.run_b1(root / "override", env_file=env_file,
+                                     cli=["--base-url", "http://localhost:9000/v1", "--max-tokens", "500"],
+                                     environ={"MODEL": "environment-model", "LLM_MAX_TOKENS": "600"})
+        self.assertEqual(request.full_url, "http://localhost/v1/chat/completions")
+        self.assertEqual(request.get_header("Authorization"), "Bearer file-token")
+        self.assertEqual(json.loads(request.data)["model"], "file-model")
+        self.assertEqual(json.loads(request.data)["max_tokens"], 700)
+        self.assertEqual(overridden.full_url, "http://localhost:9000/v1/chat/completions")
+        self.assertIsNone(overridden.get_header("Authorization"))
+        self.assertEqual(json.loads(overridden.data)["model"], "environment-model")
+        self.assertEqual(json.loads(overridden.data)["max_tokens"], 500)
 
     def test_fabricated_quote_is_a_run_error(self):
         self.answer["evidence"][0]["quote"] = "XGBoost"
