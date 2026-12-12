@@ -1,0 +1,30 @@
+{
+  "role": "ML Engineer",
+  "krm_version": "ITMO 3.0",
+  "rubric_version": "0.1",
+  "requirement": {
+    "requirement_id": "ML-2.1",
+    "competency_id": "ML-2",
+    "target_level": null,
+    "criteria": [
+      {
+        "criterion_id": "C1",
+        "description": "Описана задача МО с целью прогноза, классификации или другой конкретной целью.",
+        "required": true,
+        "applicable_when": "always"
+      },
+      {
+        "criterion_id": "C2",
+        "description": "Назван метод, который команда или сам кандидат действительно применили к задаче.",
+        "required": true,
+        "applicable_when": "always"
+      },
+      {
+        "criterion_id": "C3",
+        "description": "Кандидат лично участвовал в выборе **и** применении того же метода. Совместное решение допустимо, если известен его вклад.",
+        "required": true,
+        "applicable_when": "always"
+      }
+    ]
+  }
+}
