@@ -16,7 +16,7 @@ FACTS_FIXTURE = FIXTURE.with_name("p001_ml21_facts.json")
 RUBRIC_FIXTURE = FIXTURE.with_name("ml21_rubric.json")
 
 
-class B1Test(unittest.TestCase):
+class BaselineTest(unittest.TestCase):
     def setUp(self):
         self.profile = json.loads(FIXTURE.read_text(encoding="utf-8"))
         self.answer = {
@@ -46,7 +46,7 @@ class B1Test(unittest.TestCase):
             "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(self.answer)}}],
         }
         args = ["run_baseline.py", "--method", method, "--input", str(input_path)]
-        if rubric_path is None and method == "b3":
+        if rubric_path is None and method in ("b2", "b3"):
             rubric_path = RUBRIC_FIXTURE
         if rubric_path is not None:
             args.extend(["--rubric", str(rubric_path)])
@@ -145,6 +145,40 @@ class B1Test(unittest.TestCase):
         result = run_baseline.build_output(self.profile, self.answer)
         self.assertEqual(result["assessment"]["state"], "INSUFFICIENT")
         self.assertTrue(result["assessment"]["defer_to_human"])
+
+    def test_b2_sends_same_citations_as_b3_without_sending_facts(self):
+        self.answer.pop("evidence")
+        self.answer.pop("extracted_facts")
+        for criterion in self.answer["criteria"]:
+            criterion.update(evidence_ids=["E01"])
+        self.answer["assessment"]["evidence_ids"] = ["E01"]
+        source = json.loads(FACTS_FIXTURE.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as path:
+            output_dir = Path(path) / "run"
+            request = self.run_baseline(output_dir, method="b2", input_path=FACTS_FIXTURE)
+            payload = json.loads(json.loads(request.data)["messages"][1]["content"])
+            result = json.loads((output_dir / "assessment.json").read_text(encoding="utf-8"))
+            log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(payload["evidence"], source["evidence"])
+        self.assertEqual(payload["requirement"], self.profile["requirement"])
+        self.assertTrue({"documents", "extracted_facts", "assessment"}.isdisjoint(payload))
+        self.assertEqual(result["evidence"], source["evidence"])
+        self.assertEqual(result["extracted_facts"], [])
+        self.assertEqual(result["assessment"]["state"], "PARTIAL")
+        self.assertEqual(log["prompt_version"], "b2_v1")
+
+    def test_b2_rejects_citation_ids_missing_from_input(self):
+        self.answer.pop("evidence")
+        self.answer.pop("extracted_facts")
+        self.answer["criteria"][0]["evidence_ids"] = ["E99"]
+        with tempfile.TemporaryDirectory() as path:
+            output_dir = Path(path) / "run"
+            with self.assertRaises(SystemExit) as error:
+                self.run_baseline(output_dir, method="b2", input_path=FACTS_FIXTURE)
+            self.assertEqual(error.exception.code, 1)
+            log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(log["run_status"], "invalid_response")
+        self.assertIn("criterion evidence_ids", log["error_detail"])
 
     def test_b3_sends_saved_facts_and_records_hash_of_original_file_bytes(self):
         self.answer.pop("evidence")

@@ -94,12 +94,11 @@ def prepare_profile(source, rubric_source=None, *, method="b1"):
         profile["documents"] = source["documents"]
     else:
         if "assessment" in source or "decision" in source:
-            raise ValueError("B3 takes facts before the final assessment")
+            raise ValueError(f"{method.upper()} takes evidence before the final assessment")
         if source["requirement_id"] != requirement["requirement_id"]:
-            raise ValueError("The facts and rubric must refer to the same requirement")
+            raise ValueError("The saved evidence and rubric must refer to the same requirement")
         evidence = source["evidence"]
-        facts = source["extracted_facts"]
-        index_facts(evidence, facts, index_by(requirement["criteria"], "criterion_id"))
+        index_by(evidence, "evidence_id")
         for citation in evidence:
             quote = citation["quote"]
             start, end = (citation["source"][key] for key in ("start", "end"))
@@ -107,7 +106,11 @@ def prepare_profile(source, rubric_source=None, *, method="b1"):
                 raise ValueError("Invalid saved quote or offsets")
             if start < 0 or end - start != len(quote):
                 raise ValueError("Saved quote length disagrees with its offsets")
-        profile.update(evidence=evidence, extracted_facts=facts)
+        profile["evidence"] = evidence
+        if method == "b3":
+            facts = source["extracted_facts"]
+            index_facts(evidence, facts, index_by(requirement["criteria"], "criterion_id"))
+            profile["extracted_facts"] = facts
     profile["requirement"] = {
         key: requirement[key] for key in ("requirement_id", "competency_id", "target_level", "criteria")
     }
@@ -117,15 +120,15 @@ def prepare_profile(source, rubric_source=None, *, method="b1"):
 def build_output(profile, answer):
     requirement = profile["requirement"]
     rubric = index_by(requirement["criteria"], "criterion_id")
-    uses_saved_facts = "documents" not in profile
-    if not uses_saved_facts:
+    uses_saved_facts = "extracted_facts" in profile
+    if "documents" in profile:
         evidence = resolve_document_evidence(profile, answer["evidence"])
         facts = answer["extracted_facts"]
     else:
         if "evidence" in answer or "extracted_facts" in answer:
-            raise ValueError("B3 must reference the saved evidence and facts without replacing them")
+            raise ValueError("The answer must reference saved sources without replacing them")
         evidence = profile["evidence"]
-        facts = profile["extracted_facts"]
+        facts = profile.get("extracted_facts", [])
     evidence_index, facts = index_facts(evidence, facts, rubric)
 
     criteria = index_by(answer["criteria"], "criterion_id")
@@ -192,17 +195,17 @@ def write_json(path, value):
 
 def main():
     parser = argparse.ArgumentParser(description="Run a Track B method on one candidate and requirement.")
-    parser.add_argument("--method", choices=("b1", "b3"), required=True)
+    parser.add_argument("--method", choices=("b1", "b2", "b3"), required=True)
     parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--rubric", type=Path, help="Shared rubric JSON. Required for B3, optional for B1.")
+    parser.add_argument("--rubric", type=Path, help="Shared rubric JSON. Required for B2 and B3, optional for B1.")
     parser.add_argument("--output-dir", type=Path, help="Defaults to results/track_b/<method>/<timestamp>.")
     parser.add_argument("--model")
     parser.add_argument("--base-url")
     parser.add_argument("--max-tokens", type=int)
     parser.add_argument("--timeout", type=float, default=60)
     args = parser.parse_args()
-    if args.method == "b3" and args.rubric is None:
-        parser.error("Pass --rubric with B3.")
+    if args.method in ("b2", "b3") and args.rubric is None:
+        parser.error(f"Pass --rubric with {args.method.upper()}.")
     try:
         project_env = read_project_env(ENV_PATH)
     except (OSError, UnicodeError):
