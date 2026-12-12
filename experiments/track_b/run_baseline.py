@@ -1,4 +1,5 @@
 import argparse
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -9,8 +10,10 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROMPT_PATH = Path(__file__).with_name("prompts") / "b1_v1.txt"
-ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
+ENV_PATH = PROJECT_ROOT / ".env"
+RESULTS_PATH = PROJECT_ROOT / "results" / "track_b"
 ENV_KEYS = {"MODEL", "BASE_URL", "API_KEY", "OPENAI_API_KEY", "LLM_MAX_TOKENS"}
 
 
@@ -137,7 +140,7 @@ def main():
     parser = argparse.ArgumentParser(description="Run a Track B method on one candidate and requirement.")
     parser.add_argument("--method", choices=("b1",), required=True)
     parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, required=True, help="A new directory for this run.")
+    parser.add_argument("--output-dir", type=Path, help="Defaults to results/track_b/<method>/<timestamp>.")
     parser.add_argument("--model")
     parser.add_argument("--base-url")
     parser.add_argument("--max-tokens", type=int)
@@ -158,12 +161,18 @@ def main():
         parser.error("Set MODEL and BASE_URL in the project .env or environment, or pass --model and --base-url.")
     if args.max_tokens < 1 or args.timeout <= 0:
         parser.error("The token limit and timeout must be positive.")
+    if args.output_dir is None:
+        run_id = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        args.output_dir = RESULTS_PATH / args.method / run_id
+    args.output_dir = args.output_dir.resolve()
     try:
         args.output_dir.mkdir(parents=True)
     except OSError as error:
         parser.exit(1, f"Cannot create run directory: {error}\n")
 
     started = perf_counter()
+    assessment_path = args.output_dir / "assessment.json"
+    log_path = args.output_dir / "run.json"
     log = {
         "run_id": args.output_dir.name,
         "pipeline": args.method.upper(),
@@ -214,7 +223,7 @@ def main():
         output = build_output(profile, json.loads(choice["message"]["content"]))
         log["run_status"] = "write_error"
         output["metadata"] = {**log, "run_status": "success"}
-        write_json(args.output_dir / "assessment.json", output)
+        write_json(assessment_path, output)
         log["run_status"] = "success"
     except HTTPError as error:
         log.update(error_type="http_error", http_status=error.code)
@@ -226,9 +235,12 @@ def main():
         if log["run_status"] == "invalid_response" and type(error) is ValueError:
             log["error_detail"] = str(error)
     log["elapsed_seconds"] = round(perf_counter() - started, 3)
-    write_json(args.output_dir / "run.json", log)
+    write_json(log_path, log)
     if log["run_status"] != "success":
-        parser.exit(1, f"B1 failed ({log['run_status']}). See run.json.\n")
+        parser.exit(1, f"B1 failed ({log['run_status']}). Log: {log_path}\n")
+    print(f"B1 выполнен. Оценка модели: {output['assessment']['state']}")
+    print(f"Подробный ответ: {assessment_path}")
+    print(f"Журнал запуска: {log_path}")
 
 
 if __name__ == "__main__":

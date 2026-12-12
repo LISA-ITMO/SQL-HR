@@ -1,3 +1,4 @@
+from contextlib import redirect_stdout
 import io
 import json
 import os
@@ -35,16 +36,19 @@ class B1Test(unittest.TestCase):
             },
         }
 
-    def run_b1(self, output_dir, *, env_file=None, cli=None, environ=None):
+    def run_b1(self, output_dir, *, env_file=None, cli=None, environ=None, use_default_output=False):
         completion = {
             "model": "mock-model", "usage": {"total_tokens": 10},
             "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(self.answer)}}],
         }
-        args = ["run_baseline.py", "--method", "b1", "--input", str(FIXTURE), "--output-dir", str(output_dir)]
+        args = ["run_baseline.py", "--method", "b1", "--input", str(FIXTURE)]
+        if not use_default_output:
+            args.extend(["--output-dir", str(output_dir)])
         if cli is None:
             cli = ["--model", "mock-model", "--base-url", "http://localhost/v1"]
         with (patch("sys.argv", args + cli), patch.dict(os.environ, environ or {}, clear=True),
               patch.object(run_baseline, "ENV_PATH", env_file or output_dir.parent / ".env"),
+              patch.object(run_baseline, "RESULTS_PATH", output_dir),
               patch.object(run_baseline, "urlopen") as request):
             request.return_value = io.StringIO(json.dumps(completion))
             run_baseline.main()
@@ -65,6 +69,20 @@ class B1Test(unittest.TestCase):
         self.assertEqual(result["assessment"]["missing_criteria"], ["C3"])
         self.assertEqual(log["run_status"], "success")
         self.assertEqual(log["tokens"], {"total_tokens": 10})
+
+    def test_b1_saves_to_default_results_directory_and_prints_summary(self):
+        with tempfile.TemporaryDirectory() as path:
+            results = Path(path) / "results" / "track_b"
+            display = io.StringIO()
+            with redirect_stdout(display):
+                self.run_b1(results, use_default_output=True)
+            (run_dir,) = (results / "b1").iterdir()
+            self.assertTrue((run_dir / "assessment.json").is_file())
+            self.assertTrue((run_dir / "run.json").is_file())
+            messages = display.getvalue()
+            self.assertIn("PARTIAL", messages)
+            self.assertIn(str(run_dir / "assessment.json"), messages)
+            self.assertIn(str(run_dir / "run.json"), messages)
 
     def test_b1_loads_project_env_without_requiring_exported_variables(self):
         with tempfile.TemporaryDirectory() as path:
