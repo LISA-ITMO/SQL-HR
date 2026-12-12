@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-PROMPT_PATH = Path(__file__).with_name("prompts") / "b1_v1.txt"
+PROMPTS_DIR = Path(__file__).with_name("prompts")
 ENV_PATH = PROJECT_ROOT / ".env"
 RESULTS_PATH = PROJECT_ROOT / "results" / "track_b"
 ENV_KEYS = {"MODEL", "BASE_URL", "API_KEY", "OPENAI_API_KEY", "LLM_MAX_TOKENS"}
@@ -35,6 +35,8 @@ def read_project_env(path):
 
 
 def index_by(items, key):
+    if not isinstance(items, list):
+        raise ValueError(f"Expected an array of {key} entries")
     index = {}
     for item in items:
         value = item[key]
@@ -49,14 +51,12 @@ def check_references(ids, index, label):
         raise ValueError(f"Unknown or invalid {label}")
 
 
-def build_output(profile, answer):
-    requirement = profile["requirement"]
-    rubric = index_by(requirement["criteria"], "criterion_id")
+def resolve_document_evidence(profile, citations):
     documents = {
         (doc["document_id"], doc["page"], doc["field"]): doc for doc in profile["documents"]
     }
     evidence = []
-    for citation in index_by(answer["evidence"], "evidence_id").values():
+    for citation in index_by(citations, "evidence_id").values():
         source = documents[(citation["document_id"], citation["page"], citation["field"])]
         quote = citation["quote"]
         if not isinstance(quote, str) or not quote.strip():
@@ -67,14 +67,66 @@ def build_output(profile, answer):
         location = {key: value for key, value in source.items() if key != "text"}
         location.update(start=start, end=start + len(quote))
         evidence.append({"evidence_id": citation["evidence_id"], "source": location, "quote": quote})
+    return evidence
 
+
+def index_facts(evidence, facts, rubric):
     evidence_index = index_by(evidence, "evidence_id")
-    facts = index_by(answer["extracted_facts"], "fact_id")
-    for fact in facts.values():
+    fact_index = index_by(facts, "fact_id")
+    for fact in fact_index.values():
         check_references(fact["evidence_ids"], evidence_index, "fact evidence_ids")
         check_references(fact["supported_criteria"], rubric, "fact supported_criteria")
         if not fact["evidence_ids"]:
             raise ValueError("Every fact must have evidence")
+    return evidence_index, fact_index
+
+
+def prepare_profile(source, rubric_source=None, *, method="b1"):
+    shared_fields = ("role", "krm_version", "rubric_version")
+    rubric_data = source if rubric_source is None else rubric_source
+    requirement = rubric_data["requirement"]
+    profile = {key: rubric_data[key] for key in shared_fields}
+    profile["candidate_id"] = source["candidate_id"]
+    if method == "b1":
+        source_requirement_id = source.get("requirement_id") or source.get("requirement", {}).get("requirement_id")
+        if source_requirement_id and source_requirement_id != requirement["requirement_id"]:
+            raise ValueError("The documents and rubric must refer to the same requirement")
+        profile["documents"] = source["documents"]
+    else:
+        if "assessment" in source or "decision" in source:
+            raise ValueError("B3 takes facts before the final assessment")
+        if source["requirement_id"] != requirement["requirement_id"]:
+            raise ValueError("The facts and rubric must refer to the same requirement")
+        evidence = source["evidence"]
+        facts = source["extracted_facts"]
+        index_facts(evidence, facts, index_by(requirement["criteria"], "criterion_id"))
+        for citation in evidence:
+            quote = citation["quote"]
+            start, end = (citation["source"][key] for key in ("start", "end"))
+            if not isinstance(quote, str) or not quote.strip() or type(start) is not int or type(end) is not int:
+                raise ValueError("Invalid saved quote or offsets")
+            if start < 0 or end - start != len(quote):
+                raise ValueError("Saved quote length disagrees with its offsets")
+        profile.update(evidence=evidence, extracted_facts=facts)
+    profile["requirement"] = {
+        key: requirement[key] for key in ("requirement_id", "competency_id", "target_level", "criteria")
+    }
+    return profile
+
+
+def build_output(profile, answer):
+    requirement = profile["requirement"]
+    rubric = index_by(requirement["criteria"], "criterion_id")
+    uses_saved_facts = "documents" not in profile
+    if not uses_saved_facts:
+        evidence = resolve_document_evidence(profile, answer["evidence"])
+        facts = answer["extracted_facts"]
+    else:
+        if "evidence" in answer or "extracted_facts" in answer:
+            raise ValueError("B3 must reference the saved evidence and facts without replacing them")
+        evidence = profile["evidence"]
+        facts = profile["extracted_facts"]
+    evidence_index, facts = index_facts(evidence, facts, rubric)
 
     criteria = index_by(answer["criteria"], "criterion_id")
     if criteria.keys() != rubric.keys():
@@ -94,6 +146,8 @@ def build_output(profile, answer):
             raise ValueError("An unconditional criterion must be applicable")
         if status == "SUPPORTED" and not criterion["evidence_ids"]:
             raise ValueError("A supported criterion must cite evidence")
+        if uses_saved_facts and status == "SUPPORTED" and not criterion["fact_ids"]:
+            raise ValueError("A supported B3 criterion must cite saved facts")
         if not isinstance(criterion["reason"], str) or not criterion["reason"].strip():
             raise ValueError("Every criterion must have a reason")
         criterion.update(description=rubric[criterion_id]["description"], required=rubric[criterion_id]["required"])
@@ -138,14 +192,17 @@ def write_json(path, value):
 
 def main():
     parser = argparse.ArgumentParser(description="Run a Track B method on one candidate and requirement.")
-    parser.add_argument("--method", choices=("b1",), required=True)
+    parser.add_argument("--method", choices=("b1", "b3"), required=True)
     parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--rubric", type=Path, help="Shared rubric JSON. Required for B3, optional for B1.")
     parser.add_argument("--output-dir", type=Path, help="Defaults to results/track_b/<method>/<timestamp>.")
     parser.add_argument("--model")
     parser.add_argument("--base-url")
     parser.add_argument("--max-tokens", type=int)
     parser.add_argument("--timeout", type=float, default=60)
     args = parser.parse_args()
+    if args.method == "b3" and args.rubric is None:
+        parser.error("Pass --rubric with B3.")
     try:
         project_env = read_project_env(ENV_PATH)
     except (OSError, UnicodeError):
@@ -171,27 +228,32 @@ def main():
         parser.exit(1, f"Cannot create run directory: {error}\n")
 
     started = perf_counter()
+    prompt_path = PROMPTS_DIR / f"{args.method}_v1.txt"
     assessment_path = args.output_dir / "assessment.json"
     log_path = args.output_dir / "run.json"
     log = {
         "run_id": args.output_dir.name,
         "pipeline": args.method.upper(),
         "model_requested": args.model,
-        "prompt_version": PROMPT_PATH.stem,
+        "prompt_version": prompt_path.stem,
         "parameters": {"temperature": 0, "max_tokens": args.max_tokens, "timeout_seconds": args.timeout},
         "tokens": None,
         "calls": 0,
         "run_status": "input_error",
     }
     try:
-        source = json.loads(args.input.read_text(encoding="utf-8"))
-        profile = {key: source[key] for key in ("candidate_id", "role", "krm_version", "documents", "rubric_version")}
-        requirement = source["requirement"]
-        profile["requirement"] = {
-            key: requirement[key] for key in ("requirement_id", "competency_id", "target_level", "criteria")
-        }
-        prompt = PROMPT_PATH.read_text(encoding="utf-8")
-        log.update(candidate_id=profile["candidate_id"], requirement_id=requirement["requirement_id"],
+        input_bytes = args.input.read_bytes()
+        source = json.loads(input_bytes.decode("utf-8-sig"))
+        rubric_source = None
+        if args.method == "b3":
+            log["facts_sha256"] = hashlib.sha256(input_bytes).hexdigest()
+        if args.rubric is not None:
+            rubric_bytes = args.rubric.read_bytes()
+            log["rubric_sha256"] = hashlib.sha256(rubric_bytes).hexdigest()
+            rubric_source = json.loads(rubric_bytes.decode("utf-8-sig"))
+        profile = prepare_profile(source, rubric_source, method=args.method)
+        prompt = prompt_path.read_text(encoding="utf-8")
+        log.update(candidate_id=profile["candidate_id"], requirement_id=profile["requirement"]["requirement_id"],
                    rubric_version=profile["rubric_version"], prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest())
         payload = {
             "model": args.model,
@@ -232,13 +294,13 @@ def main():
         log["error_type"] = "timeout" if isinstance(cause, TimeoutError) else "connection_error"
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
         log["error_type"] = type(error).__name__
-        if log["run_status"] == "invalid_response" and type(error) is ValueError:
+        if log["run_status"] in ("input_error", "invalid_response") and type(error) is ValueError:
             log["error_detail"] = str(error)
     log["elapsed_seconds"] = round(perf_counter() - started, 3)
     write_json(log_path, log)
     if log["run_status"] != "success":
-        parser.exit(1, f"B1 failed ({log['run_status']}). Log: {log_path}\n")
-    print(f"B1 выполнен. Оценка модели: {output['assessment']['state']}")
+        parser.exit(1, f"{log['pipeline']} failed ({log['run_status']}). Log: {log_path}\n")
+    print(f"{log['pipeline']} выполнен. Оценка модели: {output['assessment']['state']}")
     print(f"Подробный ответ: {assessment_path}")
     print(f"Журнал запуска: {log_path}")
 

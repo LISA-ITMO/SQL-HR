@@ -1,4 +1,5 @@
 from contextlib import redirect_stdout
+from hashlib import sha256
 import io
 import json
 import os
@@ -11,6 +12,8 @@ import run_baseline
 
 
 FIXTURE = Path(__file__).with_name("examples") / "p001_ml21_input.json"
+FACTS_FIXTURE = FIXTURE.with_name("p001_ml21_facts.json")
+RUBRIC_FIXTURE = FIXTURE.with_name("ml21_rubric.json")
 
 
 class B1Test(unittest.TestCase):
@@ -36,12 +39,17 @@ class B1Test(unittest.TestCase):
             },
         }
 
-    def run_b1(self, output_dir, *, env_file=None, cli=None, environ=None, use_default_output=False):
+    def run_baseline(self, output_dir, *, method="b1", input_path=FIXTURE, rubric_path=None, env_file=None,
+                     cli=None, environ=None, use_default_output=False):
         completion = {
             "model": "mock-model", "usage": {"total_tokens": 10},
             "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(self.answer)}}],
         }
-        args = ["run_baseline.py", "--method", "b1", "--input", str(FIXTURE)]
+        args = ["run_baseline.py", "--method", method, "--input", str(input_path)]
+        if rubric_path is None and method == "b3":
+            rubric_path = RUBRIC_FIXTURE
+        if rubric_path is not None:
+            args.extend(["--rubric", str(rubric_path)])
         if not use_default_output:
             args.extend(["--output-dir", str(output_dir)])
         if cli is None:
@@ -57,7 +65,7 @@ class B1Test(unittest.TestCase):
     def test_b1_validates_unicode_quotes_and_keeps_expected_answer_out_of_input(self):
         with tempfile.TemporaryDirectory() as path:
             output_dir = Path(path) / "run"
-            request = json.loads(self.run_b1(output_dir).data)
+            request = json.loads(self.run_baseline(output_dir).data)
             payload = json.loads(request["messages"][1]["content"])
             result = json.loads((output_dir / "assessment.json").read_text(encoding="utf-8"))
             log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
@@ -70,12 +78,26 @@ class B1Test(unittest.TestCase):
         self.assertEqual(log["run_status"], "success")
         self.assertEqual(log["tokens"], {"total_tokens": 10})
 
+    def test_b1_accepts_external_rubric_with_document_only_input(self):
+        documents = {key: self.profile[key] for key in ("candidate_id", "documents")}
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            input_path = root / "documents.json"
+            input_path.write_text(json.dumps(documents), encoding="utf-8")
+            output_dir = root / "run"
+            request = self.run_baseline(output_dir, input_path=input_path, rubric_path=RUBRIC_FIXTURE)
+            payload = json.loads(json.loads(request.data)["messages"][1]["content"])
+            log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(payload["documents"], documents["documents"])
+        self.assertEqual(payload["requirement"], self.profile["requirement"])
+        self.assertEqual(log["rubric_sha256"], sha256(RUBRIC_FIXTURE.read_bytes()).hexdigest())
+
     def test_b1_saves_to_default_results_directory_and_prints_summary(self):
         with tempfile.TemporaryDirectory() as path:
             results = Path(path) / "results" / "track_b"
             display = io.StringIO()
             with redirect_stdout(display):
-                self.run_b1(results, use_default_output=True)
+                self.run_baseline(results, use_default_output=True)
             (run_dir,) = (results / "b1").iterdir()
             self.assertTrue((run_dir / "assessment.json").is_file())
             self.assertTrue((run_dir / "run.json").is_file())
@@ -90,10 +112,10 @@ class B1Test(unittest.TestCase):
             env_file = root / ".env"
             env_file.write_text('MODEL="file-model"\nBASE_URL=http://localhost/v1\n'
                                 'API_KEY=file-token\nLLM_MAX_TOKENS=700 # budget\n', encoding="utf-8")
-            request = self.run_b1(root / "from-file", env_file=env_file, cli=[])
-            overridden = self.run_b1(root / "override", env_file=env_file,
-                                     cli=["--base-url", "http://localhost:9000/v1", "--max-tokens", "500"],
-                                     environ={"MODEL": "environment-model", "LLM_MAX_TOKENS": "600"})
+            request = self.run_baseline(root / "from-file", env_file=env_file, cli=[])
+            overridden = self.run_baseline(root / "override", env_file=env_file,
+                                           cli=["--base-url", "http://localhost:9000/v1", "--max-tokens", "500"],
+                                           environ={"MODEL": "environment-model", "LLM_MAX_TOKENS": "600"})
         self.assertEqual(request.full_url, "http://localhost/v1/chat/completions")
         self.assertEqual(request.get_header("Authorization"), "Bearer file-token")
         self.assertEqual(json.loads(request.data)["model"], "file-model")
@@ -108,7 +130,7 @@ class B1Test(unittest.TestCase):
         with tempfile.TemporaryDirectory() as path:
             output_dir = Path(path) / "run"
             with self.assertRaises(SystemExit) as error:
-                self.run_b1(output_dir)
+                self.run_baseline(output_dir)
             self.assertEqual(error.exception.code, 1)
             self.assertFalse((output_dir / "assessment.json").exists())
             log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
@@ -123,3 +145,44 @@ class B1Test(unittest.TestCase):
         result = run_baseline.build_output(self.profile, self.answer)
         self.assertEqual(result["assessment"]["state"], "INSUFFICIENT")
         self.assertTrue(result["assessment"]["defer_to_human"])
+
+    def test_b3_sends_saved_facts_and_records_hash_of_original_file_bytes(self):
+        self.answer.pop("evidence")
+        self.answer.pop("extracted_facts")
+        for criterion in self.answer["criteria"]:
+            criterion.update(evidence_ids=["E01"], fact_ids=["F01"])
+        self.answer["assessment"]["evidence_ids"] = ["E01"]
+        source = json.loads(FACTS_FIXTURE.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            facts_path = root / "facts.json"
+            facts_bytes = json.dumps(source, ensure_ascii=False, indent=2).replace("\n", "\r\n").encode("utf-8-sig")
+            facts_path.write_bytes(facts_bytes)
+            output_dir = root / "run"
+            request = self.run_baseline(output_dir, method="b3", input_path=facts_path)
+            payload = json.loads(json.loads(request.data)["messages"][1]["content"])
+            result = json.loads((output_dir / "assessment.json").read_text(encoding="utf-8"))
+            log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
+        for output in (payload, result):
+            self.assertEqual(output["evidence"], source["evidence"])
+            self.assertEqual(output["extracted_facts"], source["extracted_facts"])
+        self.assertNotIn("documents", payload)
+        self.assertNotIn("assessment", payload)
+        self.assertEqual(log["facts_sha256"], sha256(facts_bytes).hexdigest())
+        self.assertEqual(log["prompt_version"], "b3_v1")
+        self.assertEqual(result["assessment"]["state"], "PARTIAL")
+
+    def test_b3_rejects_precomputed_decision_before_calling_model(self):
+        source = json.loads(FACTS_FIXTURE.read_text(encoding="utf-8"))
+        source["assessment"] = {"state": "PARTIAL"}
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            facts_path = root / "facts.json"
+            facts_path.write_text(json.dumps(source), encoding="utf-8")
+            output_dir = root / "run"
+            with self.assertRaises(SystemExit) as error:
+                self.run_baseline(output_dir, method="b3", input_path=facts_path)
+            self.assertEqual(error.exception.code, 1)
+            log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(log["run_status"], "input_error")
+        self.assertEqual(log["calls"], 0)
