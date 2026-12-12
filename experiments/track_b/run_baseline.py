@@ -193,19 +193,14 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Run a Track B method on one candidate and requirement.")
-    parser.add_argument("--method", choices=("b1", "b2", "b3"), required=True)
-    parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--rubric", type=Path, help="Shared rubric JSON. Required for B2 and B3, optional for B1.")
-    parser.add_argument("--output-dir", type=Path, help="Defaults to results/track_b/<method>/<timestamp>.")
+def add_model_arguments(parser):
     parser.add_argument("--model")
     parser.add_argument("--base-url")
     parser.add_argument("--max-tokens", type=int)
     parser.add_argument("--timeout", type=float, default=60)
-    args = parser.parse_args()
-    if args.method in ("b2", "b3") and args.rubric is None:
-        parser.error(f"Pass --rubric with {args.method.upper()}.")
+
+
+def configure_model(parser, args):
     try:
         project_env = read_project_env(ENV_PATH)
     except (OSError, UnicodeError):
@@ -221,6 +216,64 @@ def main():
         parser.error("Set MODEL and BASE_URL in the project .env or environment, or pass --model and --base-url.")
     if args.max_tokens < 1 or args.timeout <= 0:
         parser.error("The token limit and timeout must be positive.")
+    api_key = os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY")
+    if not api_key and args.base_url.rstrip("/") == project_env.get("BASE_URL", "").rstrip("/"):
+        api_key = project_env.get("API_KEY") or project_env.get("OPENAI_API_KEY")
+    return api_key
+
+
+def call_model(args, api_key, prompt, model_input, log):
+    payload = {
+        "model": args.model,
+        "temperature": 0,
+        "max_tokens": args.max_tokens,
+        "messages": [
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": json.dumps(model_input, ensure_ascii=False)},
+        ],
+    }
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    log["run_status"] = "request_error"
+    request = Request(f"{args.base_url.rstrip('/')}/chat/completions", json.dumps(payload).encode(), headers)
+    log["calls"] = 1
+    with urlopen(request, timeout=args.timeout) as response:
+        log["run_status"] = "invalid_response"
+        completion = json.load(response)
+    log["model_reported"] = completion.get("model")
+    log["tokens"] = completion.get("usage")
+    choice = completion["choices"][0]
+    log["finish_reason"] = choice.get("finish_reason")
+    content = choice["message"]["content"]
+    if not isinstance(content, str):
+        raise ValueError("The model did not return text")
+    return json.loads(content)
+
+
+def record_failure(log, error):
+    if isinstance(error, HTTPError):
+        log.update(error_type="http_error", http_status=error.code)
+    elif isinstance(error, (TimeoutError, URLError)):
+        cause = getattr(error, "reason", error)
+        log["error_type"] = "timeout" if isinstance(cause, TimeoutError) else "connection_error"
+    else:
+        log["error_type"] = type(error).__name__
+        if log["run_status"] in ("input_error", "invalid_response") and type(error) is ValueError:
+            log["error_detail"] = str(error)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run a Track B method on one candidate and requirement.")
+    parser.add_argument("--method", choices=("b1", "b2", "b3"), required=True)
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--rubric", type=Path, help="Shared rubric JSON. Required for B2 and B3, optional for B1.")
+    parser.add_argument("--output-dir", type=Path, help="Defaults to results/track_b/<method>/<timestamp>.")
+    add_model_arguments(parser)
+    args = parser.parse_args()
+    if args.method in ("b2", "b3") and args.rubric is None:
+        parser.error(f"Pass --rubric with {args.method.upper()}.")
+    api_key = configure_model(parser, args)
     if args.output_dir is None:
         run_id = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         args.output_dir = RESULTS_PATH / args.method / run_id
@@ -258,47 +311,13 @@ def main():
         prompt = prompt_path.read_text(encoding="utf-8")
         log.update(candidate_id=profile["candidate_id"], requirement_id=profile["requirement"]["requirement_id"],
                    rubric_version=profile["rubric_version"], prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest())
-        payload = {
-            "model": args.model,
-            "temperature": 0,
-            "max_tokens": args.max_tokens,
-            "messages": [
-                {"role": "system", "content": prompt},
-                {"role": "user", "content": json.dumps(profile, ensure_ascii=False)},
-            ],
-        }
-        headers = {"Content-Type": "application/json"}
-        api_key = os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY")
-        if not api_key and args.base_url.rstrip("/") == project_env.get("BASE_URL", "").rstrip("/"):
-            api_key = project_env.get("API_KEY") or project_env.get("OPENAI_API_KEY")
-        if api_key:
-            headers["Authorization"] = f"Bearer {api_key}"
-        log["run_status"] = "request_error"
-        request = Request(f"{args.base_url.rstrip('/')}/chat/completions", json.dumps(payload).encode(), headers)
-        log["calls"] = 1
-        with urlopen(request, timeout=args.timeout) as response:
-            completion = json.load(response)
-        log["run_status"] = "invalid_response"
-        log["model_reported"] = completion.get("model")
-        log["tokens"] = completion.get("usage")
-        choice = completion["choices"][0]
-        log["finish_reason"] = choice.get("finish_reason")
-        if not isinstance(choice["message"]["content"], str):
-            raise ValueError("The model did not return text")
-        output = build_output(profile, json.loads(choice["message"]["content"]))
+        output = build_output(profile, call_model(args, api_key, prompt, profile, log))
         log["run_status"] = "write_error"
         output["metadata"] = {**log, "run_status": "success"}
         write_json(assessment_path, output)
         log["run_status"] = "success"
-    except HTTPError as error:
-        log.update(error_type="http_error", http_status=error.code)
-    except (TimeoutError, URLError) as error:
-        cause = getattr(error, "reason", error)
-        log["error_type"] = "timeout" if isinstance(cause, TimeoutError) else "connection_error"
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
-        log["error_type"] = type(error).__name__
-        if log["run_status"] in ("input_error", "invalid_response") and type(error) is ValueError:
-            log["error_detail"] = str(error)
+        record_failure(log, error)
     log["elapsed_seconds"] = round(perf_counter() - started, 3)
     write_json(log_path, log)
     if log["run_status"] != "success":
