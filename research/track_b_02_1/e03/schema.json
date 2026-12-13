@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "e03/1"
+    },
+    "kind": {
+      "enum": [
+        "demo",
+        "private"
+      ]
+    },
+    "workbook_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "d01_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "krm_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "$ref": "#/$defs/cell"
+        },
+        "matrix": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "competency_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "code": {
+                "$ref": "#/$defs/cell"
+              },
+              "local_id": {"type":"boolean"},
+              "label": {"$ref":"#/$defs/cell"},
+              "level": {
+                "$ref": "#/$defs/cell"
+              },
+              "description": {
+                "$ref": "#/$defs/cell"
+              }
+            },
+            "required": [
+              "competency_id",
+              "level"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "indicators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "requirement_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "competency_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "code": {
+                "$ref": "#/$defs/cell"
+              },
+              "name": {
+                "$ref": "#/$defs/cell"
+              },
+              "description": {
+                "$ref": "#/$defs/cell"
+              },
+              "indicator": {
+                "$ref": "#/$defs/cell"
+              },
+              "levels": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "header": {
+                      "$ref": "#/$defs/cell"
+                    },
+                    "statement": {
+                      "$ref": "#/$defs/cell"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "statement"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 3
+              }
+            },
+            "required": [
+              "requirement_id",
+              "competency_id",
+              "code",
+              "name",
+              "description",
+              "indicator",
+              "levels"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "krm_version",
+        "role_id",
+        "role",
+        "matrix",
+        "indicators"
+      ],
+      "additionalProperties": false
+    },
+    "pilot": {
+      "type": "object",
+      "properties": {
+        "rubric_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unknown_applicability": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "requirement_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target_level": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "pilot_threshold": {
+                "type": "string",
+                "minLength": 1
+              },
+              "criteria_operator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "criteria": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/criterion"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "requirement_id",
+              "target_level",
+              "pilot_threshold",
+              "criteria_operator",
+              "criteria"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "rubric_version",
+        "status",
+        "scope",
+        "unknown_applicability",
+        "source_notes",
+        "requirements"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "kind",
+    "workbook_sha256",
+    "d01_sha256",
+    "source",
+    "pilot"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "cell": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^[A-Z]+[1-9][0-9]*$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "sheet",
+        "address",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "criterion": {
+      "type": "object",
+      "properties": {
+        "requirement_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "criterion_id": {
+          "type": "string",
+          "pattern": "^C[1-9][0-9]*$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applicable_when": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": {
+          "type": "string",
+          "minLength": 1
+        },
+        "any_of": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "all_of": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "requirement_id",
+        "criterion_id",
+        "uid",
+        "description",
+        "required",
+        "actor",
+        "applicable_when",
+        "example"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

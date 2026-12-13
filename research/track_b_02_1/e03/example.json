@@ -1,0 +1,130 @@
+{
+  "format": "e03/1",
+  "kind": "demo",
+  "workbook_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "d01_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "source": {
+    "krm_version": "Учебная 1",
+    "role_id": "demo",
+    "role": {
+      "sheet": "Мастерская",
+      "address": "I1",
+      "text": "Мастер воздушных змеев"
+    },
+    "matrix": [
+      {
+        "competency_id": "ZX-8",
+        "code": {
+          "sheet": "Мастерская",
+          "address": "C6",
+          "text": "ZX-8"
+        },
+        "level": {
+          "sheet": "Мастерская",
+          "address": "I6",
+          "text": "А"
+        },
+        "description": {
+          "sheet": "Мастерская",
+          "address": "D6",
+          "text": "Испытания конструкции"
+        }
+      }
+    ],
+    "indicators": [
+      {
+        "requirement_id": "ZX-8.1",
+        "competency_id": "ZX-8",
+        "code": {
+          "sheet": "Мастерская",
+          "address": "C8",
+          "text": "ZX-8"
+        },
+        "name": {
+          "sheet": "Мастерская",
+          "address": "D8",
+          "text": "Полёт"
+        },
+        "description": {
+          "sheet": "Мастерская",
+          "address": "E8",
+          "text": "Проверяет устойчивость каркаса"
+        },
+        "indicator": {
+          "sheet": "Мастерская",
+          "address": "G8",
+          "text": "ZX-8.1 Испытывает змея на ветру"
+        },
+        "levels": [
+          {
+            "header": {
+              "sheet": "Мастерская",
+              "address": "H2",
+              "text": "Ступень 1"
+            },
+            "statement": {
+              "sheet": "Мастерская",
+              "address": "H8",
+              "text": "С помощником"
+            }
+          },
+          {
+            "header": {
+              "sheet": "Мастерская",
+              "address": "I2",
+              "text": "Ступень 2"
+            },
+            "statement": {
+              "sheet": "Мастерская",
+              "address": "I8",
+              "text": "Самостоятельно"
+            }
+          },
+          {
+            "header": {
+              "sheet": "Мастерская",
+              "address": "J2",
+              "text": "Ступень 3"
+            },
+            "statement": {
+              "sheet": "Мастерская",
+              "address": "J8",
+              "text": "Обучает других"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "pilot": {
+    "rubric_version": "demo1",
+    "status": "draft",
+    "scope": "same_event",
+    "unknown_applicability": "block_supported",
+    "source_notes": "Учебный пример",
+    "requirements": [
+      {
+        "requirement_id": "ZX-8.1",
+        "target_level": null,
+        "pilot_threshold": "Зафиксирован личный запуск",
+        "criteria_operator": "AND",
+        "criteria": [
+          {
+            "requirement_id": "ZX-8.1",
+            "criterion_id": "C1",
+            "uid": "ZX-8.1/C1",
+            "description": "Названо действие",
+            "required": true,
+            "actor": "self",
+            "applicable_when": "always",
+            "example": "Я запустил змея",
+            "any_of": [
+              "запуск",
+              "повторный запуск"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

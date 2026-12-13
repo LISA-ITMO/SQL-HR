@@ -1,0 +1,6 @@
+openpyxl==3.1.5
+pypdfium2==5.13.0
+pypdf==6.21.4
+Pillow
+reportlab==4.4.9
+python-docx
