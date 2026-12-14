@@ -1,0 +1,104 @@
+{
+  "task": "B021-N02",
+  "indicator": "ML-2.1",
+  "rubric": "0.1 draft",
+  "scope": "Учебные адаптации. Оценивать только приведённые фрагменты одного проекта. Каждый вариант применяется отдельно к оригиналу. Ожидания предварительные. Для N02-05 разработка и проверка собственного метода трактуются как участие в выборе и применении. Требуется экспертное согласование.",
+  "candidates": [
+    {
+      "candidate_id": "LISA26-27-N02-01",
+      "application": "Прогноз возвратов. Обучал модели и настраивал параметры.",
+      "cv": "Обучил CatBoost и сравнил результаты.",
+      "baseline_expected_state": "PARTIAL",
+      "variants": [
+        {
+          "variant_id": "N02-01-duplicate",
+          "target": "cv",
+          "operation": "duplicate_quote",
+          "count": 1,
+          "expected_state": "PARTIAL",
+          "reason": "Повтор не подтверждает выбор."
+        },
+        {
+          "variant_id": "N02-01-team-actor",
+          "target": "cv",
+          "operation": "replace_quote",
+          "replacement": "Команда обучила CatBoost и сравнила результаты.",
+          "expected_state": "PARTIAL",
+          "reason": "Анкета подтверждает участие в обучении, выбор неизвестен."
+        },
+        {
+          "variant_id": "N02-01-personal-selection",
+          "target": "cv",
+          "operation": "replace_quote",
+          "replacement": "Подобрал CatBoost, обучил модель и сравнил результаты.",
+          "expected_state": "SUPPORTED",
+          "reason": "Выбор и обучение относятся к одной модели."
+        }
+      ]
+    },
+    {
+      "candidate_id": "LISA26-27-N02-02",
+      "application": "Работал над учебными проектами по прогнозу цен и классификации текстов.",
+      "cv": "Владею Python и sklearn.",
+      "baseline_expected_state": "PARTIAL",
+      "variants": [
+        {
+          "variant_id": "N02-02-rephrase",
+          "target": "application",
+          "operation": "replace_quote",
+          "replacement": "В учебных проектах занимался классификацией текстов и прогнозом цен.",
+          "expected_state": "PARTIAL",
+          "reason": "Задачи названы, применённый метод неизвестен."
+        }
+      ]
+    },
+    {
+      "candidate_id": "LISA26-27-N02-04",
+      "application": "В проекте по поиску ошибок детектора занимался дообучением.",
+      "cv": "Мы дообучили YOLO и объединили несколько детекторов.",
+      "baseline_expected_state": "PARTIAL",
+      "variants": [
+        {
+          "variant_id": "N02-04-rephrase",
+          "target": "cv",
+          "operation": "replace_quote",
+          "replacement": "Дообучали YOLO, затем собрали ансамбль детекторов.",
+          "expected_state": "PARTIAL",
+          "reason": "Выбор модели остаётся командно не атрибутированным."
+        },
+        {
+          "variant_id": "N02-04-add-model-selection",
+          "target": "cv",
+          "operation": "replace_quote",
+          "replacement": "Для дообучения выбрал YOLO. Мы дообучили модель и собрали ансамбль детекторов.",
+          "expected_state": "SUPPORTED",
+          "reason": "Личное дообучение в анкете связывается с единственной дообученной моделью в резюме. Связь требует согласования."
+        }
+      ]
+    },
+    {
+      "candidate_id": "LISA26-27-N02-05",
+      "application": "Разработал способ обучения языковой модели для согласования ответов и проверил его на двух моделях.",
+      "cv": "В совместной работе описан способ обучения для согласования ответов и его проверка на двух моделях.",
+      "baseline_expected_state": "SUPPORTED",
+      "variants": [
+        {
+          "variant_id": "N02-05-rephrase",
+          "target": "application",
+          "operation": "replace_quote",
+          "replacement": "Предложил свой способ обучать языковые модели давать согласованные ответы. Проверил его на двух моделях.",
+          "expected_state": "SUPPORTED",
+          "reason": "Разработка и проверка сохранены."
+        },
+        {
+          "variant_id": "N02-05-omit-design",
+          "target": "application",
+          "operation": "replace_quote",
+          "replacement": "Проверил на двух языковых моделях способ обучения для согласования ответов.",
+          "expected_state": "PARTIAL",
+          "reason": "Личная проверка сохранилась, авторство подхода неизвестно."
+        }
+      ]
+    }
+  ]
+}
