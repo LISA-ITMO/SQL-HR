@@ -9,6 +9,7 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s b4
 python -m unittest discover -s decision
 python decision/events_report.py
+python decision/check_labels.py
 ```
 
 Тесты и пересчёт метрик используют сохранённые ответы без API. Для оценки нового профиля задайте PROXYAPI_KEY в окружении и выполните команду ниже. Она отправит выбранные цитаты в ProxyAPI и потребует оплаты. Для длинных профилей при первом запуске скачиваются модели поиска.

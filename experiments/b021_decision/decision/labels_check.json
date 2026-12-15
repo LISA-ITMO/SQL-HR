@@ -1,0 +1,44 @@
+{
+  "correct": 71,
+  "correct_skips": 17,
+  "whole": 17,
+  "errors": [
+    [
+      "R09",
+      "task",
+      [
+        1
+      ],
+      "NONE"
+    ],
+    [
+      "R09",
+      "selected",
+      [],
+      "2"
+    ],
+    [
+      "R09",
+      "trained",
+      [],
+      "2"
+    ],
+    [
+      "R17",
+      "adjustment",
+      [
+        1
+      ],
+      "NONE"
+    ],
+    [
+      "R19",
+      "balance",
+      [
+        1
+      ],
+      "NONE"
+    ]
+  ],
+  "rub": 4.481808
+}
