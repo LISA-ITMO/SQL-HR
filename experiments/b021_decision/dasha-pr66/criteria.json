@@ -1,0 +1,192 @@
+{
+  "rubric_version": "0.1",
+  "status": "draft",
+  "role": "ML Engineer",
+  "krm_version": "ITMO 3.0",
+  "source_notes": "../krm_pilot_notes.md",
+  "scope": "same_event",
+  "unknown_applicability": "block_supported",
+  "requirements": [
+    {
+      "requirement_id": "BD-2.1",
+      "competency_id": "BD-2",
+      "source": {
+        "sheet": "Профессиональные",
+        "cell": "G31",
+        "indicator": "Определяет требования к наборам и качеству данных для решения задач машинного обучения",
+        "parent_level": "Б"
+      },
+      "target_level": null,
+      "pilot_threshold": "Указано требование к данным и личная проверка его выполнения. Так можно отличить контроль качества от общей подготовки данных.",
+      "criteria_operator": "all_applicable",
+      "criteria": [
+        {
+          "criterion_id": "C1",
+          "description": "Указано проверяемое условие качества разметки, уникальности записей, разделения выборок или другое явное требование к данным для задачи МО.",
+          "required": true,
+          "actor": "context",
+          "applicable_when": "always",
+          "example": "«Для модели оттока один клиент не должен попадать в обе выборки».",
+          "all_of": [
+            "quality_requirement"
+          ]
+        },
+        {
+          "criterion_id": "C2",
+          "description": "Кандидат сам проверил это условие на данных или обеспечил его выполнение конкретным способом.",
+          "required": true,
+          "actor": "candidate",
+          "applicable_when": "always",
+          "example": "«Я проверила пересечение train и test по client_id».",
+          "any_of": [
+            "check",
+            "enforce"
+          ]
+        }
+      ]
+    },
+    {
+      "requirement_id": "ML-2.1",
+      "competency_id": "ML-2",
+      "source": {
+        "sheet": "Профессиональные",
+        "cell": "G42",
+        "indicator": "Различает основные типы задач МО и применяет на практике принципы их решения",
+        "parent_level": "П"
+      },
+      "target_level": null,
+      "pilot_threshold": "Известны задача, применённый метод и личное участие и в выборе, и в применении этого метода.",
+      "criteria_operator": "all_applicable",
+      "criteria": [
+        {
+          "criterion_id": "C1",
+          "description": "Описана задача МО с целью прогноза, классификации или другой конкретной целью.",
+          "required": true,
+          "actor": "context",
+          "applicable_when": "always",
+          "example": "«Прогнозировали отток клиентов».",
+          "all_of": [
+            "ml_task"
+          ]
+        },
+        {
+          "criterion_id": "C2",
+          "description": "Назван метод, который команда или сам кандидат действительно применили к задаче.",
+          "required": true,
+          "actor": "context",
+          "applicable_when": "always",
+          "example": "«Команда обучила CatBoost для прогноза оттока».",
+          "all_of": [
+            "method_applied"
+          ]
+        },
+        {
+          "criterion_id": "C3",
+          "description": "Кандидат лично участвовал в выборе **и** применении того же метода. Совместное решение допустимо, если известен его вклад.",
+          "required": true,
+          "actor": "candidate",
+          "applicable_when": "always",
+          "example": "«Я сравнила модели, предложила выбрать CatBoost и обучила его для прогноза оттока».",
+          "all_of": [
+            "participated_in_selection",
+            "applied_method"
+          ]
+        }
+      ]
+    },
+    {
+      "requirement_id": "ML-2.2",
+      "competency_id": "ML-2",
+      "source": {
+        "sheet": "Профессиональные",
+        "cell": "G43",
+        "indicator": "Применяет методы предварительной обработки данных и работы с признаками",
+        "parent_level": "П"
+      },
+      "target_level": null,
+      "pilot_threshold": "Кандидат описал конкретную обработку данных и работу с признаками на том же наборе. Оба действия нужны для проверки составного умения.",
+      "criteria_operator": "all_applicable",
+      "criteria": [
+        {
+          "criterion_id": "C1",
+          "description": "Кандидат обработал пропуски, выбросы или выполнил другую конкретную операцию предобработки.",
+          "required": true,
+          "actor": "candidate",
+          "applicable_when": "always",
+          "example": "«Я заполнила пропуски возраста медианой по обучающей выборке».",
+          "any_of": [
+            "imputation",
+            "outlier_handling",
+            "other_preprocessing"
+          ]
+        },
+        {
+          "criterion_id": "C2",
+          "description": "Кандидат создал, преобразовал или отобрал признаки.",
+          "required": true,
+          "actor": "candidate",
+          "applicable_when": "always",
+          "example": "«Из дат покупок я рассчитала число дней с последнего заказа».",
+          "any_of": [
+            "create",
+            "transform",
+            "select"
+          ]
+        }
+      ]
+    },
+    {
+      "requirement_id": "ML-2.3",
+      "competency_id": "ML-2",
+      "source": {
+        "sheet": "Профессиональные",
+        "cell": "G44",
+        "indicator": "Решает проблемы несбалансированных данных и оценивает качество моделей",
+        "parent_level": "П"
+      },
+      "target_level": null,
+      "pilot_threshold": "Кандидат выбрал метрику и оценил модель. При дисбалансе показал, как его учёл. Условие зависит от задачи.",
+      "criteria_operator": "all_applicable",
+      "criteria": [
+        {
+          "criterion_id": "C1",
+          "description": "Кандидат выбрал метрику для определённой модели и задачи.",
+          "required": true,
+          "actor": "candidate",
+          "applicable_when": "always",
+          "example": "«Для модели оттока я выбрала PR-AUC из-за редкого положительного класса».",
+          "all_of": [
+            "metric_selection"
+          ]
+        },
+        {
+          "criterion_id": "C2",
+          "description": "Кандидат оценил эту модель по выбранной метрике на отложенных данных или при перекрёстной проверке.",
+          "required": true,
+          "actor": "candidate",
+          "applicable_when": "always",
+          "example": "«На отложенной выборке я рассчитала PR-AUC для этой модели».",
+          "any_of": [
+            "holdout",
+            "cross_validation"
+          ]
+        },
+        {
+          "criterion_id": "C3",
+          "description": "При дисбалансе кандидат учёл его в метрике, весах классов, формировании выборки или пороге решения. Нужна явная связь с дисбалансом.",
+          "required": true,
+          "actor": "candidate",
+          "applicable_when": "class_imbalance",
+          "example": "«Из-за редкого положительного класса я выбрала PR-AUC».",
+          "any_of": [
+            "metric",
+            "class_weights",
+            "sampling",
+            "decision_threshold",
+            "other_explicit_adjustment"
+          ]
+        }
+      ]
+    }
+  ]
+}
