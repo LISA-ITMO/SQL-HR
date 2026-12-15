@@ -4,6 +4,8 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -14,6 +16,7 @@ import run_baseline
 FIXTURE = Path(__file__).with_name("examples") / "p001_ml21_input.json"
 FACTS_FIXTURE = FIXTURE.with_name("p001_ml21_facts.json")
 RUBRIC_FIXTURE = FIXTURE.with_name("ml21_rubric.json")
+E04_DIR = Path(os.environ.get("TRACK_B_E04_DIR", run_baseline.PROJECT_ROOT / "research/track_b_02_1/e04"))
 
 
 class BaselineTest(unittest.TestCase):
@@ -91,6 +94,60 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual(payload["documents"], documents["documents"])
         self.assertEqual(payload["requirement"], self.profile["requirement"])
         self.assertEqual(log["rubric_sha256"], sha256(RUBRIC_FIXTURE.read_bytes()).hexdigest())
+
+    def test_b1_round_trips_e04_with_official_validator(self):
+        node = shutil.which("node")
+        if node is None or not all((E04_DIR / name).is_file() for name in ("p001.json", "schema.json", "validate.cjs")):
+            self.skipTest("Requires Node.js and the E04 files from PR #70 (set TRACK_B_E04_DIR)")
+        package_path = E04_DIR / "p001.json"
+        package = json.loads(package_path.read_text(encoding="utf-8"))
+        original = package["answer"]
+        self.answer = {
+            **original,
+            "evidence": [
+                {**{key: row[key] for key in ("evidence_id", "quote")},
+                 **{key: row["source"][key] for key in ("document_id", "page", "field")}}
+                for row in original["evidence"]
+            ],
+        }
+        # A model can return a formally valid but wrong decision. Keep it for scoring.
+        self.answer["assessment"]["state"] = "SUPPORTED"
+        self.answer["criteria"][2]["applicable"] = None
+        with tempfile.TemporaryDirectory() as path:
+            output_dir = Path(path) / "run"
+            request = self.run_baseline(output_dir, input_path=package_path)
+            payload = json.loads(json.loads(request.data)["messages"][1]["content"])
+            result = json.loads((output_dir / "assessment.json").read_text(encoding="utf-8"))
+            generated_path = output_dir / "e04.json"
+            generated = json.loads(generated_path.read_text(encoding="utf-8"))
+            log = json.loads((output_dir / "run.json").read_text(encoding="utf-8"))
+            validation = subprocess.run(
+                [node, str(E04_DIR / "validate.cjs"), str(generated_path)],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(validation.returncode, 0, validation.stderr)
+        self.assertNotIn("answer", payload)
+        self.assertEqual(generated["answer"], result)
+        self.assertEqual(result["evidence"], original["evidence"])
+        self.assertEqual(result["assessment"]["state"], "SUPPORTED")
+        self.assertEqual(result["criteria"][2]["status"], "UNKNOWN")
+        self.assertEqual(result["assessment"]["missing_criteria"], ["C3"])
+        self.assertEqual(result["metadata"]["rules_version"], "not_applicable")
+        self.assertNotIn("prompt_sha256", result["metadata"])
+        self.assertIn("prompt_sha256", log)
+
+    def test_b1_rejects_objections_with_unknown_or_malformed_references(self):
+        profile = run_baseline.prepare_profile(self.profile)
+        for field, invalid, message in (
+            ("conflicts", [{"evidence_ids": ["E99"], "reason": "Конфликт."}], "Unknown or invalid conflicts"),
+            ("counterevidence", [{"evidence_ids": ["E99"], "reason": "Контраргумент."}], "Unknown or invalid counterevidence"),
+            ("conflicts", ["K99"], "Each conflicts entry"),
+        ):
+            with self.subTest(field=field, invalid=invalid):
+                self.answer["assessment"][field] = invalid
+                with self.assertRaisesRegex(ValueError, message):
+                    run_baseline.build_output(profile, self.answer)
+                self.answer["assessment"][field] = []
 
     def test_b1_saves_to_default_results_directory_and_prints_summary(self):
         with tempfile.TemporaryDirectory() as path:

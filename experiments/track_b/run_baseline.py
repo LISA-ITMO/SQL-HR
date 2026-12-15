@@ -47,8 +47,10 @@ def index_by(items, key):
 
 
 def check_references(ids, index, label):
-    if not isinstance(ids, list) or any(item not in index for item in ids):
+    if not isinstance(ids, list) or any(not isinstance(item, str) or item not in index for item in ids):
         raise ValueError(f"Unknown or invalid {label}")
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"Repeated {label}")
 
 
 def resolve_document_evidence(profile, citations):
@@ -81,7 +83,25 @@ def index_facts(evidence, facts, rubric):
     return evidence_index, fact_index
 
 
+def adapt_e04_documents(package):
+    requirement = package["requirement"]
+    documents = []
+    for document in package["documents"]:
+        metadata = {key: document[key] for key in ("document_id", "filename", "document_type", "text_version")}
+        for segment in document["segments"]:
+            documents.append({**metadata, **{key: segment[key] for key in ("page", "field", "text")}})
+    return {
+        **{key: requirement[key] for key in ("role", "krm_version", "rubric_version")},
+        "candidate_id": package["profile"]["candidate_id"],
+        "projects": package["profile"]["projects"],
+        "requirement": requirement,
+        "documents": documents,
+    }
+
+
 def prepare_profile(source, rubric_source=None, *, method="b1"):
+    if method == "b1" and is_e04_package(source):
+        source = adapt_e04_documents(source)
     shared_fields = ("role", "krm_version", "rubric_version")
     rubric_data = source if rubric_source is None else rubric_source
     requirement = rubric_data["requirement"]
@@ -92,6 +112,8 @@ def prepare_profile(source, rubric_source=None, *, method="b1"):
         if source_requirement_id and source_requirement_id != requirement["requirement_id"]:
             raise ValueError("The documents and rubric must refer to the same requirement")
         profile["documents"] = source["documents"]
+        if "projects" in source:
+            profile["projects"] = source["projects"]
     else:
         if "assessment" in source or "decision" in source:
             raise ValueError(f"{method.upper()} takes evidence before the final assessment")
@@ -115,6 +137,22 @@ def prepare_profile(source, rubric_source=None, *, method="b1"):
         key: requirement[key] for key in ("requirement_id", "competency_id", "target_level", "criteria")
     }
     return profile
+
+
+def is_e04_package(source):
+    return "profile" in source and "candidate_id" not in source
+
+
+def check_objections(assessment, evidence):
+    for key in ("conflicts", "counterevidence"):
+        if not isinstance(assessment[key], list):
+            raise ValueError(f"{key} must be an array")
+        for item in assessment[key]:
+            if not isinstance(item, dict) or item.keys() != {"evidence_ids", "reason"}:
+                raise ValueError(f"Each {key} entry must contain only evidence_ids and reason")
+            check_references(item["evidence_ids"], evidence, f"{key} evidence_ids")
+            if not item["evidence_ids"] or not isinstance(item["reason"], str) or not item["reason"].strip():
+                raise ValueError(f"Each {key} entry needs evidence and a reason")
 
 
 def build_output(profile, answer):
@@ -169,9 +207,11 @@ def build_output(profile, answer):
         raise ValueError("defer_reason must be null if no review is required")
     if assessment["conflict_status"] not in ("none_detected", "resolved", "unresolved"):
         raise ValueError("Invalid conflict status")
-    for key in ("conflicts", "counterevidence", "reason_codes"):
-        if not isinstance(assessment[key], list):
-            raise ValueError(f"{key} must be an array")
+    check_objections(assessment, evidence_index)
+    codes = assessment["reason_codes"]
+    if (not isinstance(codes, list) or any(not isinstance(code, str) or not code.strip() for code in codes)
+            or len(set(codes)) != len(codes)):
+        raise ValueError("reason_codes must be an array of unique nonblank strings")
     if not isinstance(assessment["reason"], str) or not assessment["reason"].strip():
         raise ValueError("Assessment must have a reason")
     assessment["covered_criteria"] = [key for key, row in criteria.items() if row["status"] == "SUPPORTED"]
@@ -186,6 +226,70 @@ def build_output(profile, answer):
         "extracted_facts": list(facts.values()),
         "criteria": list(criteria.values()),
         "assessment": assessment,
+    }
+
+
+def assessment_metadata(log):
+    return {
+        "run_id": log["run_id"], "pipeline": log["pipeline"], "rubric_version": log["rubric_version"],
+        "rules_version": "not_applicable", "run_status": "success",
+    }
+
+
+def build_e04_package(source, profile, output):
+    requirement = {**source["requirement"], **profile["requirement"]}
+    requirement.update(role=profile["role"], krm_version=profile["krm_version"], rubric_version=profile["rubric_version"])
+    requirement["criteria"] = [
+        {key: row[key] for key in ("criterion_id", "description", "required")} for row in requirement["criteria"]
+    ]
+    if not isinstance(requirement["target_level"], str) or not requirement["target_level"].strip():
+        raise ValueError("E04 requires a nonblank target_level")
+    if requirement["role"] not in source["application"]["roles"]:
+        raise ValueError("The E04 application does not include the rubric role")
+
+    criteria = []
+    for row in output["criteria"]:
+        criterion = {key: row[key] for key in
+                     ("criterion_id", "description", "required", "applicable", "status", "fact_ids", "evidence_ids", "reason")}
+        if criterion["applicable"] is None:
+            if criterion["status"] == "SUPPORTED":
+                raise ValueError("E04 cannot record support for a criterion with unknown applicability")
+            # E04 requires a boolean. UNKNOWN keeps uncertainty distinct from NOT_APPLICABLE.
+            criterion.update(applicable=True, status="UNKNOWN")
+        criteria.append(criterion)
+    criteria_by_id = index_by(criteria, "criterion_id")
+    facts = index_by(output["extracted_facts"], "fact_id")
+    projects = index_by(source["profile"]["projects"], "project_id")
+    fact_fields = {"fact_id", "evidence_ids", "actor", "action", "project_id", "project",
+                   "technologies", "result", "attribution", "supported_criteria"}
+    for fact_id, fact in facts.items():
+        if fact.keys() != fact_fields:
+            raise ValueError("Invalid E04 fact fields")
+        if any(not isinstance(fact[key], str) or not fact[key].strip() for key in ("actor", "action", "attribution")):
+            raise ValueError("E04 facts require actor, action and attribution")
+        if fact["project_id"] is not None:
+            project = projects.get(fact["project_id"])
+            if project is None or project["project"] != fact["project"]:
+                raise ValueError("Unknown or inconsistent E04 fact project")
+        for criterion_id in fact["supported_criteria"]:
+            if fact_id not in criteria_by_id[criterion_id]["fact_ids"]:
+                raise ValueError("E04 supporting fact is missing from its criterion")
+    for criterion in criteria:
+        for fact_id in criterion["fact_ids"]:
+            if not set(facts[fact_id]["evidence_ids"]).issubset(criterion["evidence_ids"]):
+                raise ValueError("E04 criterion is missing its fact's evidence")
+
+    fields = ("state", "evidence_ids", "conflict_status", "conflicts", "counterevidence",
+              "defer_to_human", "defer_reason", "reason_codes", "reason")
+    assessment = {key: output["assessment"][key] for key in fields}
+    assessment["covered_criteria"] = [row["criterion_id"] for row in criteria if row["status"] == "SUPPORTED"]
+    assessment["missing_criteria"] = [
+        row["criterion_id"] for row in criteria if row["required"] and row["applicable"] and row["status"] != "SUPPORTED"
+    ]
+    return {
+        **{key: source[key] for key in ("profile", "application", "documents")},
+        "requirement": requirement,
+        "answer": {**output, "criteria": criteria, "assessment": assessment},
     }
 
 
@@ -312,9 +416,14 @@ def main():
         log.update(candidate_id=profile["candidate_id"], requirement_id=profile["requirement"]["requirement_id"],
                    rubric_version=profile["rubric_version"], prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest())
         output = build_output(profile, call_model(args, api_key, prompt, profile, log))
+        output["metadata"] = assessment_metadata(log)
+        package = build_e04_package(source, profile, output) if args.method == "b1" and is_e04_package(source) else None
+        if package is not None:
+            output = package["answer"]
         log["run_status"] = "write_error"
-        output["metadata"] = {**log, "run_status": "success"}
         write_json(assessment_path, output)
+        if package is not None:
+            write_json(args.output_dir / "e04.json", package)
         log["run_status"] = "success"
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
         record_failure(log, error)
