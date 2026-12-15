@@ -155,6 +155,25 @@ class JudgeTest(unittest.TestCase):
                     run_judge.validate_verification(model_input, verdict)
                 check["evidence_ids"] = saved_ids
 
+    def test_verify_rejects_full_support_when_a_required_criterion_is_not_supported(self):
+        answer = run_judge.read_json(REVIEWED_PATH)
+        answer["criteria"][2]["status"] = "NOT_SUPPORTED"
+        model_input = run_judge.prepare_review(run_judge.read_json(PROFILE_PATH), answer)
+        verdict = {
+            "fact_checks": [],
+            "criterion_checks": [
+                {"criterion_id": row["criterion_id"], "status": "JUSTIFIED",
+                 "evidence_ids": row["evidence_ids"], "reason": "Проверено по цитатам."}
+                for row in answer["criteria"]
+            ],
+            "conclusion": {"status": "JUSTIFIED", "expected_state": "SUPPORTED", "reason": "Зачтено."},
+        }
+        with self.assertRaisesRegex(ValueError, "required criteria"):
+            run_judge.validate_verification(model_input, verdict)
+        answer["criteria"][2].update(applicable=False, status="NOT_APPLICABLE")
+        model_input["requirement"]["criteria"][2]["applicable_when"] = "conditional"
+        run_judge.validate_verification(model_input, verdict)
+
     def test_same_prompt_and_model_are_marked_as_repeat(self):
         metadata = {"model_reported": "model", "prompt_sha256": "same"}
         self.assertEqual(run_judge.compare_b1(metadata, metadata)["status"], "repeat_of_b1")

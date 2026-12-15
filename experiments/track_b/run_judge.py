@@ -107,6 +107,22 @@ def validate_verification(model_input, verdict):
         not supported_criteria or justified_criteria != supported_criteria
     ):
         raise ValueError("A positive assessment must rely on justified supported criteria")
+    if state == "SUPPORTED":
+        checks = baseline.index_by(verdict["criterion_checks"], "criterion_id")
+        for definition in model_input["requirement"]["criteria"]:
+            if not definition["required"]:
+                continue
+            criterion_id = definition["criterion_id"]
+            original = criteria.get(criterion_id, {})
+            supported = original.get("applicable") is True and criterion_id in justified_criteria
+            not_applicable = (
+                original.get("applicable") is False
+                and original.get("status") == "NOT_APPLICABLE"
+                and checks[criterion_id]["status"] == "JUSTIFIED"
+                and definition.get("applicable_when") != "always"
+            )
+            if not (supported or not_applicable):
+                raise ValueError("A fully supported assessment must justify all required criteria")
 
 
 def validate_finding(finding):
