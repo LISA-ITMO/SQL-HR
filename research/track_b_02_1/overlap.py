@@ -2,7 +2,19 @@
 import re
 from collections import defaultdict, Counter
 from itertools import combinations
-from privacy import norm
+import unicodedata
+
+def norm(s):
+    return unicodedata.normalize("NFKC", str(s or "")).casefold().replace("ё","е")
+
+
+def latin(s):
+    table = dict(zip("абвгдежзийклмнопрстуфхцчшщъыьэюя",
+                     "a b v g d e zh z i y k l m n o p r s t u f kh ts ch sh shch _ y _ e yu ya".split()))
+    return "".join(table.get(c,c) for c in norm(s)).replace("_","")
+
+
+
 
 REPO=re.compile(r"(?<![\w.-])((?:github\.com|gitlab\.[a-z0-9.-]+|bitbucket\.org)/[\w.-]+/[\w.-]+)")
 TITLE=re.compile(r"(?:проект[аеу]?|project|хакатон[ае]?|hackathon|приложение|сервис)\s*[:—-]?\s*[«\"“]([^»\"”\n]{4,90})[»\"”]")
@@ -52,10 +64,10 @@ class Graph:
             self.index[kind,value].add(a)
 
     def identity(self,a,row):
-        self.put(a,"name"," ".join(sorted(re.findall(r"[а-яa-z]{2,}",norm(row[1])))) if len(str(row[1]).split())>=2 else "")
-        mail=norm(row[9]).strip()
-        phone=re.sub(r"\D","",str(row[11] or ""))
-        tg=norm(row[10]).strip().rstrip("/").split("/")[-1].lstrip("@")
+        self.put(a,"name"," ".join(sorted(re.findall(r"[а-яa-z]{2,}",norm(row["name"])))) if len(str(row["name"]).split())>=2 else "")
+        mail=norm(row["email"]).strip()
+        phone=re.sub(r"\D","",str(row["phone"] or ""))
+        tg=norm(row["handle"]).strip().rstrip("/").split("/")[-1].lstrip("@")
         if "@" in mail:
             self.put(a,"email",mail)
         if len(phone)>=10:
@@ -90,7 +102,6 @@ class Graph:
                 if kind=="quoted_title":
                     self.weak[a].add(b)
                     self.weak[b].add(a)
-                    continue
                 self.link(a,b,kind)
         for ((a,_),x),((b,_),y) in combinations(self.docs.items(),2):
             if a!=b and len(x&y)>=.65*min(len(x),len(y)):

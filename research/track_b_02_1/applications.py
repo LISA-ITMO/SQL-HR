@@ -1,23 +1,17 @@
-"""Offline B021-E01. Only aggregate Markdown may leave the private directory."""
-import argparse
 import csv
 import hashlib
 import hmac
 import io
 import json
 import re
-import secrets
-import tempfile
 from collections import Counter
 from datetime import datetime
-from pathlib import Path
 from urllib.parse import urlsplit
 
-from openpyxl import Workbook, load_workbook
+from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
 SHEET = "Ответы на форму (1)"
-CUT = "2026-12-03"
 SEASONS = ("2025/26", "2026/27")
 COMMON = {
     "time": "Отметка времени",
@@ -71,31 +65,62 @@ def token(key, *parts):
     return hmac.new(key, json.dumps(parts).encode(), "sha256").hexdigest()[:32]
 
 
-def read(path, season, key):
-    raw = path.read_bytes()
+EXTRA = {
+    "name": ("Фамилия Имя Отчество", "ФИО"), "email": ("E-mail",),
+    "handle": ("Telegram",), "phone": ("Контактный телефон",),
+    "interest": ("Область научного",), "skills": ("Hard Skills (знаю)",),
+    "learn": ("Hard Skills (хочу",), "avoid": ("Чем вы точно НЕ",),
+    "project": ("Ссылка на репозиторий",), "achievements": ("Информация о своих достижениях",),
+    "topic": ("Выберите тематику",), "priority": ("Приоритет выбранной темы",),
+    "motivation": ("Мотивационное письмо",),
+}
+CONTACTS = ("name", "email", "handle", "phone")
+
+
+def read(raw, season, key):
     version = hashlib.sha256(raw).hexdigest()
-    book = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    book = load_workbook(io.BytesIO(raw), data_only=True, keep_links=False)
     try:
         sheet = book[SHEET]
-        rows = sheet.values
-        headers = [" ".join(text(h).split()) for h in next(rows)]
+        rows = sheet.iter_rows()
+        headers = [" ".join(text(h.value).split()) for h in next(rows)]
         fields = dict(COMMON, exp=EXP[season])
         cols = {}
         for name, title in fields.items():
             if headers.count(title) != 1:
                 raise ValueError(f"{SEASONS[season]}: требуется одна колонка {title}")
             cols[name] = headers.index(title)
-        source = dict(cohort_id=SEASONS[season], file=path.name, sha256=version,
+        for name, prefixes in EXTRA.items():
+            found = [i for i, h in enumerate(headers) if h.startswith(prefixes)]
+            if len(found) > 1:
+                raise ValueError(f"Неоднозначная колонка {name}")
+            if found:
+                cols[name] = found[0]
+        source = dict(cohort_id=SEASONS[season], sha256=version,
+                      headers={k: headers[j] for k, j in cols.items()},
                       sheet=SHEET, columns={k: get_column_letter(j+1) for k,j in cols.items()})
         data = []
         seen = Counter()
         for n, row in enumerate(rows, 2):
-            val = {k: row[j] if j < len(row) else None for k,j in cols.items()}
-            if not text(val["time"]):
+            val = {k: row[j].value for k,j in cols.items()}
+            cv = row[cols["cv"]]
+            urls = list(links(val["cv"]))
+            if cv.hyperlink and cv.hyperlink.target and cv.hyperlink.target not in urls:
+                urls.append(cv.hyperlink.target)
+            stamp = val["time"]
+            if not text(stamp) and not (urls or text(val["cv"])):
                 continue
-            if not isinstance(val["time"], datetime):
-                raise ValueError(f"{SEASONS[season]}: проверьте дату в строке {n}")
-            ts = val["time"].isoformat()
+            if isinstance(stamp, str):
+                for fmt in ("%d.%m.%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+                    try:
+                        stamp = datetime.strptime(stamp.strip(), fmt)
+                        break
+                    except ValueError:
+                        pass
+            ts = stamp.isoformat() if isinstance(stamp, datetime) else text(stamp)
+            fields = {headers[j]: text(val[k]) for k, j in cols.items()
+                      if k not in (*CONTACTS, "time", "isu", "cv")}
+            identity = {k: text(val.get(k)) for k in CONTACTS}
             raw_id = text(val["isu"])
             isu = normalize(raw_id)
             cid = token(key, "candidate", isu) if isu else ""
@@ -105,7 +130,10 @@ def read(path, season, key):
             data.append(dict(cohort_id=SEASONS[season], source_row=n, submitted=ts,
                              application_id=token(key, "application", *base, seen[base]),
                              candidate_id=cid, isu=isu, raw_id=raw_id, ml="ml engineer" in r,
-                             role_count=len(r), cv=bool(text(val["cv"])), urls=list(links(val["cv"])),
+                             role_count=len(r), cv=bool(text(val["cv"]) or urls), urls=urls,
+                             fields=fields, contacts=identity, roles=sorted(r),
+                             role_id="ml_engineer" if "ml engineer" in r else None,
+                             project_id=None, source_version=version, dated=isinstance(stamp, datetime),
                              exp=classify(val["exp"]), work=classify(val["work"])))
         if not data:
             raise ValueError("Нет заявок с датой")
@@ -121,7 +149,7 @@ def ids(rows, field="candidate_id"):
 def selected(rows):
     latest = {}
     for r in sorted(rows, key=lambda a: (a["submitted"], a["source_row"])):
-        if r["candidate_id"]:
+        if r["candidate_id"] and r["dated"]:
             latest[r["cohort_id"], r["candidate_id"]] = r["application_id"]
     return set(latest.values())
 
@@ -190,26 +218,6 @@ def groups(rows):
     }
 
 
-def report(a, b):
-    old = [r for r in b if r["submitted"] < CUT]
-    lines = ["# B021-E01 · Сводка заявок LISA", "",
-             "Учитываются строки с датой. Срез на 02.12.2026 включает весь день по времени формы. "
-             "Два столбца 2026/27 пересекаются, их нельзя складывать.", "",
-             "| Показатель | 2025/26 | 2026/27 до 02.12 вкл. | 2026/27 полностью |",
-             "|---|---:|---:|---:|"]
-    x,y,z = map(metrics, (a,old,b))
-    lines += [f"| {k} | {x[k]} | {y[k]} | {z[k]} |" for k in x]
-    lines += ["", "## Совпадения между сезонами", "",
-              "В каждой паре столбцов первый показатель считает совпадения, второй — разные значения за два сезона вместе.", "",
-              "| Группа | В обоих до 02.12 | Всего до 02.12 | В обоих полностью | Всего полностью |",
-              "|---|---:|---:|---:|---:|"]
-    x,y,z = map(groups, (a,old,b))
-    lines += [f"| {k} | {len(x[k]&y[k])} | {len(x[k]|y[k])} | {len(x[k]&z[k])} | {len(x[k]|z[k])} |" for k in x]
-    lines += ["", "Все условия с плюсом проверяются в одной заявке. Формальные ответы входят в заполненные. "
-              "Доступность файлов не проверялась. См. [методику](README.md)."]
-    return "\n".join(lines) + "\n"
-
-
 def save_csv(path, columns, rows):
     with path.open("x", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns)
@@ -217,83 +225,32 @@ def save_csv(path, columns, rows):
         writer.writerows(rows)
 
 
-def process(paths, out):
-    out = out.resolve()
-    if any((p / ".git").exists() for p in (out, *out.parents)) or out.is_relative_to(Path(__file__).resolve().parent):
-        raise ValueError("Для закрытых данных нужен каталог вне проекта и Git")
-    out.mkdir(mode=0o700, parents=True, exist_ok=True)
-    keyfile = out / "secret.key"
-    if not keyfile.exists():
-        with keyfile.open("xb") as f:
-            f.write(secrets.token_bytes(32))
-    key = keyfile.read_bytes()
-    if len(key) != 32:
-        raise ValueError("Проверьте закрытый ключ")
-    sources, (a,b) = zip(*(read(p, i, key) for i,p in enumerate(paths)))
-    rows = a+b
-    latest = selected(rows)
-    historical = selected([r for r in rows if r["submitted"] < CUT])
-    shared = ids(a) & ids(b)
-    version = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    dest = out / version
-    dest.mkdir(mode=0o700)
-    (dest/"sources.json").write_text(json.dumps(sources, ensure_ascii=False, indent=2), encoding="utf8")
-    applications, queue = [], []
+def report(a, b):
+    x, y = metrics(a), metrics(b)
+    lines = ["# E01 · Полные формы", "", "| Показатель | 2025/26 | 2026/27 |", "|---|---:|---:|"]
+    lines += [f"| {k} | {x[k]} | {y[k]} |" for k in x]
+    x, y = groups(a), groups(b)
+    lines += ["", "| Группа | В обоих сезонах | Всего разных |", "|---|---:|---:|"]
+    lines += [f"| {k} | {len(x[k] & y[k])} | {len(x[k] | y[k])} |" for k in x]
+    lines += ["", "Ключи — непустой текст ИСУ. Люди — проверенные ИСУ. Условия с плюсом относятся к одной заявке.",
+              "Строки без отметки времени со ссылкой поступают в E02 отдельно и не входят в число заявок."]
+    return "\n".join(lines) + "\n"
+
+
+def process(books, key, out):
+    if len(books) != 2:
+        raise ValueError("Ожидаются две формы LISA")
+    sources, (a, b) = zip(*(read(raw, i, key) for i, raw in enumerate(books)))
+    rows = a + b
+    main = selected(rows)
     for r in rows:
-        meta = {k:r[k] for k in ("cohort_id","source_row","submitted","application_id","candidate_id","ml")}
-        meta.update(selected=r["application_id"] in latest, selected_dec02=r["application_id"] in historical,
-                    cross_season=r["candidate_id"] in shared)
-        applications.append(dict(meta, isu=r["isu"], review_isu=not r["isu"], role_count=r["role_count"],
-                                 cv=r["cv"], url_count=len(r["urls"]), exp=r["exp"], work=r["work"]))
-        for url in r["urls"]:
-            queue.append(dict(meta, document_id=token(key,"cv",url), url=url, status="unchecked"))
-    save_csv(dest/"applications.csv", list(applications[0]), applications)
-    save_csv(dest/"links_50.csv", list(meta)+["document_id","url","status"], queue)
-    (dest/"SUMMARY.md").write_text(report(a,b), encoding="utf8")
-    return dest
-
-
-def demo(root):
-    paths = []
-    for i, sample in enumerate([
-        [(1, 100001, "QA, ML Engineer", "a", "Модель прогноза"),
-         (2, 100001, "QA", "", "Нет"), (3, None, "ML Engineer", "", "-")],
-        [(1, " 100001 ", "ML Engineer", "a", "нет опыта"),
-         (2, "000002", "ML Engineer; QA", "b", "Анализ ошибок"),
-         (4, "000002", "QA", "c", "")],
-    ]):
-        book = Workbook()
-        ws = book.active
-        ws.title = SHEET
-        ws.append([*COMMON.values(), EXP[i]])
-        for day, number, role, doc, exp in sample:
-            ws.append([datetime(2025+i,12,day), number, role,
-                       f"https://example.invalid/{doc}" if doc else "", None, exp])
-        path = root / f"demo{i}.xlsx"
-        book.save(path)
-        paths.append(path)
-    return paths
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--demo", action="store_true")
-    parser.add_argument("--books", type=Path, nargs=2, metavar=("LISA25", "LISA26"))
-    parser.add_argument("--private", type=Path)
-    args = parser.parse_args()
-    if args.demo and not (args.books or args.private):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            print((process(demo(root), root/"private")/"SUMMARY.md").read_text(encoding="utf8"))
-    elif args.books and args.private and not args.demo:
-        try:
-            process(args.books, args.private)
-        except Exception as error:
-            raise SystemExit("E01 failed: " + type(error).__name__) from None
-        print("E01 OK")
-    else:
-        parser.error("Укажите --demo либо --books FILE25 FILE26 --private DIR")
-
-
-if __name__ == "__main__":
-    main()
+        r["selected"] = r["application_id"] in main
+    (out / "sources.json").write_text(json.dumps(sources, ensure_ascii=False, indent=2), encoding="utf8")
+    (out / "applications.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf8")
+    columns = ["cohort_id", "source_row", "application_id", "candidate_id"]
+    queue = [dict({k: r[k] for k in columns}, url=url, status="unchecked")
+             for r in rows for url in r["urls"]]
+    save_csv(out / "links_50.csv", columns + ["url", "status"], queue)
+    summary = report(*([r for r in season if r["submitted"]] for season in (a, b)))
+    (out / "E01.md").write_text(summary, encoding="utf8")
+    return rows

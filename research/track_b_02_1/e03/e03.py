@@ -88,6 +88,9 @@ def validate(data):
     if private:
         check(set(rules) == set(MAP) and role["text"] == ROLE and role["address"] == "I1")
         check(src["role_id"] == "ml_engineer" and src["krm_version"] == VERSION)
+    if private:
+        check(src["role_cells"] and all(c["sheet"] == "Роли - определения и функции"
+              and re.fullmatch(r"[A-Z]+8", c["address"]) for c in src["role_cells"]), "role source")
     seen = set()
     for rid, item in indicators.items():
         cid = item["competency_id"]
@@ -96,7 +99,7 @@ def validate(data):
         rule = rules[rid]
         if private:
             i, anchor, m, count = MAP[rid]
-            check(len(rule["criteria"]) == count)
+            check(len(rule["criteria"]) == count, "D01: проверьте согласованное число критериев")
             for key, address in zip(("code", "name", "description", "indicator"),
                                     (f"C{anchor}", f"D{anchor}", f"E{anchor}", f"G{i}")):
                 check(item[key]["address"] == address and item[key]["sheet"] == SHEET)
@@ -127,7 +130,11 @@ def build(book, criteria):
     rules = index(rubric["requirements"], "requirement_id")
     check(set(rules) == set(MAP))
     wb = load_workbook(BytesIO(raw), data_only=True, keep_links=False)
-    m, s = wb.worksheets[0], wb[SHEET]
+    m, s = wb["Роли-компетенции наглядно"], wb[SHEET]
+    definitions = wb["Роли - определения и функции"]
+    role_cells = [cell(definitions, c.coordinate) for c in definitions[8]
+                  if isinstance(c.value, str) and c.value.strip()]
+    check(any("ML Engineer" in c["text"] for c in role_cells), "role row")
     role = cell(m, "I1")
     matrix, indicators = [], []
     for i in range(3, m.max_row + 1):
@@ -162,7 +169,7 @@ def build(book, criteria):
     return validate(dict(format="e03/1", kind="private", workbook_sha256=hashlib.sha256(raw).hexdigest(),
                          d01_sha256=hashlib.sha256(d01).hexdigest(), pilot=rubric,
                          source=dict(krm_version=VERSION, role_id="ml_engineer", role=role,
-                                     matrix=matrix, indicators=indicators)))
+                                     role_cells=role_cells, matrix=matrix, indicators=indicators)))
 
 
 def load(path):

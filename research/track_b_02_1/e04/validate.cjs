@@ -146,6 +146,8 @@ function validate(data) {
   answer.criteria.forEach((c, i) => {
     const path = 'answer.criteria[' + i + ']';
     const definition = resolve(expected, c.criterion_id, path + '.criterion_id');
+    check((c.applicable === false) === (c.status === 'NOT_APPLICABLE'), path, 'applicability mismatch');
+    check(c.status !== 'SUPPORTED' || (c.applicable === true && c.evidence_ids.length), path, 'unsupported basis');
     same(c, definition, ['description', 'required'], path);
     refs(evidence, c.evidence_ids, path + '.evidence_ids');
     // Considered facts need not support this criterion (e.g. C3).
@@ -173,10 +175,22 @@ function validate(data) {
       check(list.includes(c.criterion_id), 'answer.assessment', 'required criterion omitted');
     }
   }
+  check(result.state !== 'SUPPORTED' || (result.evidence_ids.length > 0 &&
+    answer.criteria.every(c => !c.required || c.applicable === false || c.status === 'SUPPORTED')),
+    'answer.assessment', 'unsupported conclusion');
   return true;
 }
 
-module.exports = {validate};
+function validateInput(data) {
+  for (const key of ['profile', 'application', 'documents', 'requirement'])
+    shape(data[key], schema.properties[key], key);
+  same(data.application, data.profile, ['candidate_id'], 'application');
+  check(data.application.roles.includes(data.requirement.role), 'application.roles', 'missing role');
+  index(data.requirement.criteria, 'criterion_id', 'requirement.criteria');
+  validateSources(data.documents, data.application, []);
+}
+
+module.exports = {validate, validateInput};
 
 if (require.main === module) {
   const fs = require('node:fs');
