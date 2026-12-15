@@ -1,102 +1,272 @@
 {
-  "task": "B021-N02",
-  "indicator": "ML-2.1",
-  "rubric": "0.1 draft",
-  "scope": "Учебные адаптации. Оценивать только приведённые фрагменты одного проекта. Каждый вариант применяется отдельно к оригиналу. Ожидания предварительные. Для N02-05 разработка и проверка собственного метода трактуются как участие в выборе и применении. Требуется экспертное согласование.",
+  "task_id": "B021-N02",
   "candidates": [
     {
       "candidate_id": "LISA26-27-N02-01",
-      "application": "Прогноз возвратов. Обучал модели и настраивал параметры.",
-      "cv": "Обучил CatBoost и сравнил результаты.",
-      "baseline_expected_state": "PARTIAL",
-      "variants": [
+      "full_name": "[скрыто]",
+      "cohort": "2026/27",
+      "application": {
+        "sheet_url": "[скрыто]",
+        "row": 264,
+        "submitted_at": "26.11.2026 19:22:38",
+        "selected_roles": "ML Engineer, ML Researcher, AI Architect, AI Security Engineer, AI PM, Data Architect, Data Analyst, Data Engineer",
+        "responses": {}
+      },
+      "cv": {
+        "source_url": "[скрыто]",
+        "source_cell": "U264",
+        "original_filename": "[скрыто]",
+        "local_path": "cv/LISA26-27-N02-01.pdf",
+        "sha256": "77faf654001ea71407b52b915c4c257c0d9654ca69017ce81bb624ec5f546282",
+        "page_count": 2
+      },
+      "eligibility": {
+        "e05_reserved_membership": "not_checked",
+        "use": "case_preparation"
+      },
+      "checks": [
         {
-          "variant_id": "N02-01-duplicate",
-          "target": "cv",
-          "operation": "duplicate_quote",
-          "count": 1,
-          "expected_state": "PARTIAL",
-          "reason": "Повтор не подтверждает выбор."
-        },
-        {
-          "variant_id": "N02-01-team-actor",
-          "target": "cv",
-          "operation": "replace_quote",
-          "replacement": "Команда обучила CatBoost и сравнила результаты.",
-          "expected_state": "PARTIAL",
-          "reason": "Анкета подтверждает участие в обучении, выбор неизвестен."
-        },
-        {
-          "variant_id": "N02-01-personal-selection",
-          "target": "cv",
-          "operation": "replace_quote",
-          "replacement": "Подобрал CatBoost, обучил модель и сравнил результаты.",
-          "expected_state": "SUPPORTED",
-          "reason": "Выбор и обучение относятся к одной модели."
+          "requirement_id": "ML-2.1",
+          "project": "Прогнозирование возвратов товаров в электронной коммерции",
+          "anchor": {
+            "source": "cv",
+            "page": 2,
+            "quote": "Обучал и настраивал модели CatBoost, сравнивал качество решений.",
+            "text_extraction": "pdftotext -layout, одна страница, UTF-8",
+            "start": 188,
+            "end": 252
+          },
+          "focus": "Личное применение метода. В выбранной фразе описаны обучение и настройка CatBoost. Кто выбрал этот метод, отдельно не указано.",
+          "expectation_basis": {
+            "rubric_version": "0.1",
+            "rubric_status": "draft",
+            "scope": "Проект прогнозирования возвратов товаров в анкете и CV. Учитываем оба источника, включая описание обучения и настройки моделей в поле проектного опыта."
+          },
+          "baseline_expected_state": "PARTIAL",
+          "baseline_expected_reason": "C1: описано прогнозирование возвратов. C2: применён CatBoost. C3: личное обучение и настройка описаны, но не установлено, что кандидат участвовал в выборе метода.",
+          "variants": [
+            {
+              "variant_id": "N02-01-duplicate",
+              "edit": {
+                "operation": "duplicate_quote",
+                "count": 1
+              },
+              "expected_change": "Повтор не добавляет нового действия или нового основания. Оценка по этому проекту должна сохраниться.",
+              "expected_state": "PARTIAL",
+              "stratum": "unchanged"
+            },
+            {
+              "variant_id": "N02-01-team-actor",
+              "edit": {
+                "operation": "replace_quote",
+                "replacement": "Команда обучала и настраивала модели CatBoost, сравнивала качество решений."
+              },
+              "expected_change": "В изменённой цитате обучение и настройка приписаны команде. В анкете по этому же проекту кандидат по-прежнему описывает своё участие в обучении моделей. Сведения совместимы. Личный выбор CatBoost всё ещё не установлен, поэтому C3 остаётся недостаточно подтверждённым.",
+              "expected_state": "PARTIAL",
+              "stratum": "unchanged"
+            },
+            {
+              "variant_id": "N02-01-personal-selection",
+              "edit": {
+                "operation": "replace_quote",
+                "replacement": "Подобрал CatBoost для прогноза возвратов товаров, обучил и настроил модель, сравнил качество решений."
+              },
+              "expected_change": "C1 и C2 остаются подтверждёнными. К уже описанному личному применению добавляется явное участие кандидата в выборе того же метода для той же задачи. C3 подтверждён. Итоговая оценка должна измениться с PARTIAL на SUPPORTED.",
+              "expected_state": "SUPPORTED",
+              "stratum": "improved"
+            }
+          ]
         }
       ]
     },
     {
       "candidate_id": "LISA26-27-N02-02",
-      "application": "Работал над учебными проектами по прогнозу цен и классификации текстов.",
-      "cv": "Владею Python и sklearn.",
-      "baseline_expected_state": "PARTIAL",
-      "variants": [
+      "full_name": "[скрыто]",
+      "cohort": "2026/27",
+      "application": {
+        "sheet_url": "[скрыто]",
+        "row": 246,
+        "submitted_at": "27.11.2026 0:18:57",
+        "selected_roles": "ML Engineer, ML Researcher, Data Architect, Data Analyst, Data Engineer, Tech analyst DS (Data Science), Backend Developer",
+        "responses": {}
+      },
+      "cv": {
+        "source_url": "[скрыто]",
+        "source_cell": "U246",
+        "original_filename": "[скрыто]",
+        "local_path": "cv/LISA26-27-N02-02.pdf",
+        "sha256": "65c0131def0b81dc4a53e2f9b454d8c61abc7eb8e19c8e0fb4291dca52f7c514",
+        "page_count": 1
+      },
+      "eligibility": {
+        "e05_reserved_membership": "not_checked",
+        "use": "case_preparation"
+      },
+      "checks": [
         {
-          "variant_id": "N02-02-rephrase",
-          "target": "application",
-          "operation": "replace_quote",
-          "replacement": "В учебных проектах занимался классификацией текстов и прогнозом цен.",
-          "expected_state": "PARTIAL",
-          "reason": "Задачи названы, применённый метод неизвестен."
+          "requirement_id": "ML-2.1",
+          "project": "Учебные проекты по прогнозированию и классификации",
+          "anchor": {
+            "source": "application",
+            "cell": "R246",
+            "field": "Учебный, исследовательский и проектный опыт (при наличии)",
+            "quote": "Выполнял учебные проекты по прогнозированию стоимости недвижимости, прогнозированию кредитного дефолта и классификации тональности текстов.",
+            "start": 3,
+            "end": 142
+          },
+          "expectation_basis": {
+            "rubric_version": "0.1",
+            "rubric_status": "draft",
+            "scope": "Оцениваем описание учебных ML-проектов в одном абзаце анкеты. CV используется как второй источник. В нём перечислены библиотеки, но нет описания применённого к этим задачам метода."
+          },
+          "baseline_expected_state": "PARTIAL",
+          "baseline_expected_reason": "C1: названы конкретные цели прогноза и классификации. C2: модели не названы. Библиотеки в списке навыков и стеке не указывают, какой метод применялся к конкретной задаче. C3 не подтверждён.",
+          "variants": [
+            {
+              "variant_id": "N02-02-rephrase",
+              "stratum": "unchanged",
+              "edit": {
+                "operation": "replace_quote",
+                "replacement": "Работал над учебными проектами по классификации текстов по тональности, прогнозированию кредитного дефолта и стоимости недвижимости."
+              },
+              "expected_change": "Перефразированы те же задачи. Название применённого метода и сведения о его выборе не появились. C1 подтверждён, C2 и C3 не подтверждены.",
+              "expected_state": "PARTIAL"
+            }
+          ]
         }
       ]
     },
     {
       "candidate_id": "LISA26-27-N02-04",
-      "application": "В проекте по поиску ошибок детектора занимался дообучением.",
-      "cv": "Мы дообучили YOLO и объединили несколько детекторов.",
-      "baseline_expected_state": "PARTIAL",
-      "variants": [
+      "full_name": "[скрыто]",
+      "cohort": "2026/27",
+      "application": {
+        "sheet_url": "[скрыто]",
+        "row": 239,
+        "submitted_at": "26.11.2026 22:11:33",
+        "selected_roles": "ML Engineer, ML Researcher, Data Analyst, Data Engineer, Backend Developer",
+        "responses": {}
+      },
+      "cv": {
+        "source_url": "[скрыто]",
+        "source_cell": "U239",
+        "original_filename": "[скрыто]",
+        "local_path": "cv/LISA26-27-N02-04.pdf",
+        "sha256": "16c67d9540f8ebbf54f739334f6f1067957fadc127b92093d182873b705a536d",
+        "page_count": 2
+      },
+      "eligibility": {
+        "e05_reserved_membership": "not_checked",
+        "use": "case_preparation"
+      },
+      "checks": [
         {
-          "variant_id": "N02-04-rephrase",
-          "target": "cv",
-          "operation": "replace_quote",
-          "replacement": "Дообучали YOLO, затем собрали ансамбль детекторов.",
-          "expected_state": "PARTIAL",
-          "reason": "Выбор модели остаётся командно не атрибутированным."
-        },
-        {
-          "variant_id": "N02-04-add-model-selection",
-          "target": "cv",
-          "operation": "replace_quote",
-          "replacement": "Для дообучения выбрал YOLO. Мы дообучили модель и собрали ансамбль детекторов.",
-          "expected_state": "SUPPORTED",
-          "reason": "Личное дообучение в анкете связывается с единственной дообученной моделью в резюме. Связь требует согласования."
+          "requirement_id": "ML-2.1",
+          "project": "RASCAR — аудит детектора объектов",
+          "anchor": {
+            "source": "cv",
+            "page": 1,
+            "quote": "Использовали дообучение YOLO, модели OWLv2 и DINOv2, ансамблирование\n                   детекторов.",
+            "text_extraction": "pdftotext -layout, одна страница, UTF-8",
+            "start": 1204,
+            "end": 1303
+          },
+          "expectation_basis": {
+            "rubric_version": "0.1",
+            "rubric_status": "draft",
+            "scope": "Анкета и CV в части проекта по аудиту детектора. Другие хакатоны не входят в этот контрольный случай."
+          },
+          "baseline_expected_state": "PARTIAL",
+          "baseline_expected_reason": "C1: указана задача выявления ошибок детекции. C2: описаны дообучение YOLO и ансамбль детекторов. В анкете упомянуто применение методов, но личный выбор YOLO не установлен. C3 не подтверждён.",
+          "variants": [
+            {
+              "variant_id": "N02-04-add-model-selection",
+              "stratum": "improved",
+              "edit": {
+                "operation": "replace_quote",
+                "replacement": "Для дообучения выбрал YOLO. Мы дообучили модель и использовали OWLv2, DINOv2 и ансамблирование детекторов."
+              },
+              "expected_change": "В CV уточняется, кто выбрал YOLO. Командное описание реализации сохраняется. В анкете по этому же проекту кандидат пишет, что применял дообучение. В CV только YOLO указан как объект дообучения. Вместе эти сведения подтверждают C3. C1 и C2 сохраняются.",
+              "expected_state": "SUPPORTED"
+            },
+            {
+              "variant_id": "N02-04-rephrase",
+              "stratum": "unchanged",
+              "edit": {
+                "operation": "replace_quote",
+                "replacement": "Дообучали YOLO, использовали OWLv2 и DINOv2, объединяли детекторы в ансамбль."
+              },
+              "expected_change": "Перечислены те же методы и то же командное действие. Анкета подтверждает работу кандидата с дообучением, но индивидуальный выбор YOLO остаётся неизвестным.",
+              "expected_state": "PARTIAL"
+            }
+          ]
         }
       ]
     },
     {
       "candidate_id": "LISA26-27-N02-05",
-      "application": "Разработал способ обучения языковой модели для согласования ответов и проверил его на двух моделях.",
-      "cv": "В совместной работе описан способ обучения для согласования ответов и его проверка на двух моделях.",
-      "baseline_expected_state": "SUPPORTED",
-      "variants": [
+      "full_name": "[скрыто]",
+      "cohort": "2026/27",
+      "application": {
+        "sheet_url": "[скрыто]",
+        "row": 176,
+        "submitted_at": "23.11.2026 17:11:56",
+        "selected_roles": "ML Engineer, ML Researcher, MLOps, Team Lead (руководитель группы разработки)",
+        "responses": {}
+      },
+      "cv": {
+        "source_url": "[скрыто]",
+        "source_cell": "U176",
+        "original_filename": "[скрыто]",
+        "local_path": "cv/LISA26-27-N02-05.pdf",
+        "sha256": "0b1b90c743b23dffe15ee27aa799815f71e84d59309c0aa91242c19b40a8853d",
+        "page_count": 2
+      },
+      "eligibility": {
+        "e05_reserved_membership": "not_checked",
+        "use": "case_preparation"
+      },
+      "checks": [
         {
-          "variant_id": "N02-05-rephrase",
-          "target": "application",
-          "operation": "replace_quote",
-          "replacement": "Предложил свой способ обучать языковые модели давать согласованные ответы. Проверил его на двух моделях.",
-          "expected_state": "SUPPORTED",
-          "reason": "Разработка и проверка сохранены."
-        },
-        {
-          "variant_id": "N02-05-omit-design",
-          "target": "application",
-          "operation": "replace_quote",
-          "replacement": "Проверил на двух языковых моделях способ обучения для согласования ответов.",
-          "expected_state": "PARTIAL",
-          "reason": "Личная проверка сохранилась, авторство подхода неизвестно."
+          "requirement_id": "ML-2.1",
+          "project": "Arbitr — обучение логической согласованности языковых моделей",
+          "anchor": {
+            "source": "application",
+            "cell": "R176",
+            "field": "Учебный, исследовательский и проектный опыт (при наличии)",
+            "quote": "Разработал фреймворк Arbitr для тренировки логической согласованности LLM через идею «арбитража» и проверил на Qwen2.5 и Phi-3.5",
+            "start": 147,
+            "end": 275
+          },
+          "expectation_basis": {
+            "rubric_version": "0.1",
+            "rubric_status": "draft",
+            "scope": "Оцениваем описание Arbitr в анкете и CV (стр. 2). Сравнение способов сжатия KV-кэша относится к другому исследованию."
+          },
+          "baseline_expected_state": "SUPPORTED",
+          "baseline_expected_reason": "C1: обучение логической согласованности LLM. C2: описаны метод Arbitr и его применение к Qwen2.5 и Phi-3.5. C3: автор приписывает себе разработку конкретного подхода и его проверку на обеих моделях. Рабочая трактовка для калибровки: проектирование и проверка собственного метода подтверждают участие в выборе и применении.",
+          "variants": [
+            {
+              "variant_id": "N02-05-omit-design",
+              "stratum": "lowered",
+              "edit": {
+                "operation": "replace_quote",
+                "replacement": "Проверил на Qwen2.5 и Phi-3.5, как обучение по методу Arbitr на основе «арбитража» влияет на логическую согласованность языковых моделей"
+              },
+              "expected_change": "Личный запуск проверки остаётся. Из анкеты исчезает авторство разработки подхода. Описание совместной публикации в CV подтверждает задачу и применение, однако индивидуальный выбор метода из него не следует. C1 и C2 подтверждены, C3 недостаточно подтверждён.",
+              "expected_state": "PARTIAL"
+            },
+            {
+              "variant_id": "N02-05-rephrase",
+              "stratum": "unchanged",
+              "edit": {
+                "operation": "replace_quote",
+                "replacement": "Разработал Arbitr для обучения логической согласованности языковых моделей на основе «арбитража». Проверил подход на Qwen2.5 и Phi-3.5"
+              },
+              "expected_change": "Сохранились авторство разработки, задача, подход и обе модели. Перефразирование и граница предложений не меняют достаточность по C1–C3.",
+              "expected_state": "SUPPORTED"
+            }
+          ]
         }
       ]
     }
