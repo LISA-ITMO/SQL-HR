@@ -68,11 +68,11 @@ class JudgeTest(unittest.TestCase):
         verdict = {
             "fact_checks": [],
             "criterion_checks": [
-                {"criterion_id": criterion_id, "status": status, "evidence_ids": ["E01", "E02"], "reason": reason}
-                for criterion_id, status, reason in (
-                    ("C1", "JUSTIFIED", "Указана задача."),
-                    ("C2", "JUSTIFIED", "Команда применила CatBoost."),
-                    ("C3", "UNJUSTIFIED", "Подготовка данных не доказывает выбор и применение метода."),
+                {"criterion_id": criterion_id, "status": status, "evidence_ids": evidence_ids, "reason": reason}
+                for criterion_id, status, evidence_ids, reason in (
+                    ("C1", "JUSTIFIED", ["E01"], "Указана задача."),
+                    ("C2", "JUSTIFIED", ["E01"], "Команда применила CatBoost."),
+                    ("C3", "UNJUSTIFIED", ["E01", "E02"], "Подготовка данных не доказывает выбор и применение метода."),
                 )
             ],
             "conclusion": {"status": "UNJUSTIFIED", "expected_state": "PARTIAL", "reason": "C3 не подтверждён."},
@@ -98,6 +98,81 @@ class JudgeTest(unittest.TestCase):
         answer["evidence"][1]["source"]["end"] += 1
         checks = run_judge.prepare_review(profile, answer)["quote_checks"]
         self.assertEqual(checks[1]["status"], "INVALID_SPAN")
+
+    def test_verify_rejects_justified_support_when_both_quotes_are_replaced(self):
+        answer = run_judge.read_json(REVIEWED_PATH)
+        for citation in answer["evidence"]:
+            citation["quote"] = "Подмена цитаты."
+        model_input = run_judge.prepare_review(run_judge.read_json(PROFILE_PATH), answer)
+        self.assertEqual([row["status"] for row in model_input["quote_checks"]], ["QUOTE_MISMATCH"] * 2)
+        verdict = {
+            "fact_checks": [],
+            "criterion_checks": [
+                {"criterion_id": row["criterion_id"], "status": "JUSTIFIED", "evidence_ids": [], "reason": "Зачтено."}
+                for row in answer["criteria"]
+            ],
+            "conclusion": {"status": "JUSTIFIED", "expected_state": "SUPPORTED", "reason": "Зачтено."},
+        }
+        with self.assertRaisesRegex(ValueError, "linked matching"):
+            run_judge.validate_verification(model_input, verdict)
+
+        for check in verdict["criterion_checks"]:
+            check["status"] = "UNJUSTIFIED"
+        with self.assertRaisesRegex(ValueError, "justified supported criteria"):
+            run_judge.validate_verification(model_input, verdict)
+
+        for row in answer["criteria"]:
+            row["status"] = "NOT_SUPPORTED"
+            row["evidence_ids"] = []
+        answer["assessment"]["state"] = "INSUFFICIENT"
+        for check in verdict["criterion_checks"]:
+            check["status"] = "JUSTIFIED"
+        verdict["conclusion"]["expected_state"] = "INSUFFICIENT"
+        run_judge.validate_verification(model_input, verdict)
+
+    def test_verify_requires_matching_evidence_linked_to_each_positive_finding(self):
+        answer = run_judge.read_json(REVIEWED_PATH)
+        answer["extracted_facts"] = [{"fact_id": "F01", "evidence_ids": ["E01"]}]
+        model_input = run_judge.prepare_review(run_judge.read_json(PROFILE_PATH), answer)
+        verdict = {
+            "fact_checks": [
+                {"fact_id": "F01", "status": "JUSTIFIED", "evidence_ids": ["E01"], "reason": "Зачтено."}
+            ],
+            "criterion_checks": [
+                {"criterion_id": row["criterion_id"], "status": "JUSTIFIED",
+                 "evidence_ids": row["evidence_ids"][:], "reason": "Зачтено."}
+                for row in answer["criteria"]
+            ],
+            "conclusion": {"status": "JUSTIFIED", "expected_state": "SUPPORTED", "reason": "Зачтено."},
+        }
+        run_judge.validate_verification(model_input, verdict)
+        for section in ("fact_checks", "criterion_checks"):
+            with self.subTest(section=section):
+                check = verdict[section][0]
+                saved_ids = check["evidence_ids"]
+                check["evidence_ids"] = ["E02"]
+                with self.assertRaisesRegex(ValueError, "linked matching"):
+                    run_judge.validate_verification(model_input, verdict)
+                check["evidence_ids"] = saved_ids
+
+    def test_verify_rejects_full_support_when_a_required_criterion_is_not_supported(self):
+        answer = run_judge.read_json(REVIEWED_PATH)
+        answer["criteria"][2]["status"] = "NOT_SUPPORTED"
+        model_input = run_judge.prepare_review(run_judge.read_json(PROFILE_PATH), answer)
+        verdict = {
+            "fact_checks": [],
+            "criterion_checks": [
+                {"criterion_id": row["criterion_id"], "status": "JUSTIFIED",
+                 "evidence_ids": row["evidence_ids"], "reason": "Проверено по цитатам."}
+                for row in answer["criteria"]
+            ],
+            "conclusion": {"status": "JUSTIFIED", "expected_state": "SUPPORTED", "reason": "Зачтено."},
+        }
+        with self.assertRaisesRegex(ValueError, "required criteria"):
+            run_judge.validate_verification(model_input, verdict)
+        answer["criteria"][2].update(applicable=False, status="NOT_APPLICABLE")
+        model_input["requirement"]["criteria"][2]["applicable_when"] = "conditional"
+        run_judge.validate_verification(model_input, verdict)
 
     def test_same_prompt_and_model_are_marked_as_repeat(self):
         metadata = {"model_reported": "model", "prompt_sha256": "same"}

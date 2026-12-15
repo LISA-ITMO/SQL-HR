@@ -8,4 +8,6 @@
 - criteria: по одному объекту на каждый criterion_id с applicable (true, false или null), status (SUPPORTED, NOT_SUPPORTED или NOT_APPLICABLE), evidence_ids, fact_ids, reason.
 - assessment: state, evidence_ids, conflict_status, conflicts, counterevidence, defer_to_human, defer_reason, reason_codes, reason. conflict_status — none_detected, resolved или unresolved. Если проверки человеком не требуется, defer_reason равен null. Для отсутствующих конфликтов, контраргументов и кодов причин используй пустые массивы.
 
+Каждый элемент conflicts или counterevidence содержит только evidence_ids и reason. Укажи хотя бы один ID из evidence.
+
 Для state используй SUPPORTED при выполнении всех применимых обязательных условий без существенного неразрешённого конфликта, PARTIAL при частичном подтверждении, INSUFFICIENT при отсутствии достаточных оснований даже для частичного подтверждения.

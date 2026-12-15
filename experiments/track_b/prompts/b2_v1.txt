@@ -6,6 +6,8 @@
 - criteria: массив с criterion_id, applicable (true, false или null), status (SUPPORTED, NOT_SUPPORTED или NOT_APPLICABLE), evidence_ids, fact_ids и reason. Оцени каждый критерий. Для подтверждённого критерия укажи ID дословной цитаты. Используй только переданные ID. Во всех элементах fact_ids должен быть пустым массивом.
 - assessment: объект со state, evidence_ids, conflict_status, conflicts, counterevidence, defer_to_human, defer_reason, reason_codes и reason. Для conflict_status используй none_detected, resolved или unresolved. Если конфликтов или контраргументов нет, верни пустые массивы. Если defer_to_human равен false, defer_reason равен null.
 
+Каждый элемент conflicts или counterevidence содержит только evidence_ids и reason. Укажи хотя бы один ID из входных цитат.
+
 Для state используй SUPPORTED, если выполнены все применимые обязательные условия и нет существенных неразрешённых противоречий. Используй PARTIAL, если подтверждена часть условий. Используй INSUFFICIENT, если сведений мало даже для частичного подтверждения.
 
 Передавай случай человеку, если существенный конфликт или неопределённость мешает вынести обоснованное решение. Обычная нехватка сведений может вести к PARTIAL или INSUFFICIENT.
