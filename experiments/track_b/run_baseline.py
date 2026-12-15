@@ -349,7 +349,11 @@ def call_model(args, api_key, prompt, model_input, log):
     log["tokens"] = completion.get("usage")
     choice = completion["choices"][0]
     log["finish_reason"] = choice.get("finish_reason")
-    content = choice["message"]["content"]
+    message = choice["message"]
+    if message.get("refusal") or log["finish_reason"] == "content_filter":
+        log["run_status"] = "refusal"
+        raise ValueError("The model refused the assessment")
+    content = message["content"]
     if not isinstance(content, str):
         raise ValueError("The model did not return text")
     return json.loads(content)
