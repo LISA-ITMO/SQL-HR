@@ -20,7 +20,7 @@ SQL-HR — сервис подбора кандидатов из CSV-базы с
 
 PR направляйте в `research/track-b-paper-02.1`. В GitHub размещайте код, учебные примеры и сводные результаты. Анкеты, резюме, личные ссылки и исходную книгу КРМ храните в закрытом хранилище.
 
-[Материалы пилота](docs/track-b/paper_02.1/README.md) · [Широкий трек B](docs/track-b/README.md) · [Английский черновик](docs/track-b/literature/paper.docx) · [Обзор](docs/track-b/literature/paper.md) · [Библиография](docs/track-b/literature/references.md) · [Матрица литературы](docs/track-b/literature/track-b-literature-matrix.xlsx)
+[Материалы пилота](docs/track-b/paper_02.1/README.md) · [Широкий трек B](docs/track-b/README.md) · [Английский черновик](docs/track-b/paper_draft/paper.docx) · [Черновик в Markdown](docs/track-b/paper_draft/paper.md) · [Библиография](docs/track-b/paper_draft/references.md) · [Матрица литературы](docs/track-b/paper_draft/track-b-literature-matrix.xlsx)
 
 ## Деплой
 

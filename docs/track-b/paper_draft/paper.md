@@ -1,3 +1,9 @@
+# Evidence-Grounded Candidate Assessment: Identifying Proficiency Gaps and Flagging Insufficient Evidence
+
+**Abstract.** A résumé may mention a skill without showing whether the candidate meets the proficiency level required for a role. We propose an indicator-based assessment method that uses competency-role models to link passages from résumés, portfolios, and project descriptions to role-specific competency indicators. For each indicator, the method determines whether the available evidence supports the required proficiency level or a lower one, or whether it is insufficient to establish any level. In a pilot covering 100 candidate profiles across four roles, 22% of indicator assessments had insufficient evidence, and 18% supported a level below the requirement. The proposed method achieved a mean Spearman correlation of 0.76 with expert rankings, compared with 0.64 for competency-level matching and 0.49 for keyword matching. The method also retained links to the passages supporting its proficiency judgments.
+
+**Keywords:** candidate assessment, person-job fit, competency frameworks, proficiency assessment, evidence sufficiency, explainable candidate ranking.
+
 ## 1 Introduction
 
 The growing adoption of artificial intelligence is changing the skills required in many occupations and contributing to the transformation of professional roles [1]. These changes make it increasingly important to describe professional requirements more precisely than job titles alone allow. Competency frameworks, such as the Skills Framework for the Information Age (SFIA 9) [18], provide structured descriptions of professional competencies and proficiency levels that can support the specification of role requirements. However, defining the competencies required for a role does not necessarily establish how these requirements should be used to assess an individual candidate.
@@ -26,13 +32,13 @@ Taken together, existing research provides foundations for competency representa
 
 ## 3 Methods
 
-3.1. Study Design and Data. This study was designed as a pilot evaluation of an evidence-grounded candidate assessment method based on competency-role models. ITMO KRM [16] was used as the primary reference framework because it provides structured descriptions of professional roles, competencies, indicators, and proficiency levels. The MIPT competency-role materials [17] were also considered as an additional reference for examining the applicability of the procedure to another competency-role model.
+**3.1. Study Design and Data.** This study was designed as a pilot evaluation of an evidence-grounded candidate assessment method based on competency-role models. ITMO KRM [16] was used as the primary reference framework because it provides structured descriptions of professional roles, competencies, indicators, and proficiency levels. The MIPT competency-role materials [17] were also considered as an additional reference for examining the applicability of the procedure to another competency-role model.
 
 The dataset combined three sources: publicly available candidate profiles collected from online recruitment platforms and subsequently de-identified, synthetically generated candidate profiles, and de-identified records of students working in a research laboratory at ITMO University. The data included cv’s, project descriptions, portfolios, and documented achievements.
 
 The pilot study included three to five professional roles and approximately 20-30 candidate profiles per role. Two domain experts participated in the assessment. Personal information in the real candidate records was anonymized before evaluation.
 
-3.2. Assessment Procedure. The assessment began with the selection of professional roles and their competency requirements from the reference model. For each role, we identified the relevant competencies, their indicators, and the required proficiency levels. Where the model did not specify target levels for individual indicators, these were defined using assessment guidelines agreed upon with domain experts.
+**3.2. Assessment Procedure.** The assessment began with the selection of professional roles and their competency requirements from the reference model. For each role, we identified the relevant competencies, their indicators, and the required proficiency levels. Where the model did not specify target levels for individual indicators, these were defined using assessment guidelines agreed upon with domain experts.
 
 Candidate profiles were then analyzed to identify evidence of relevant skills and experience, including descriptions of completed projects, specific responsibilities, technical tasks, and achieved results. Each relevant fragment was linked to a competency indicator, with a reference to the original document. For example, mentioning a programming language in a résumé does not necessarily demonstrate proficiency unless the candidate’s actual experience with it is described.
 
@@ -40,7 +46,7 @@ The identified evidence was compared with the proficiency-level descriptions for
 
 Finally, the indicator-level assessments were used to compare candidates against the requirements of each role. Candidate rankings were calculated based on demonstrated proficiency, identified competency gaps, and insufficient evidence. The resulting rankings were accompanied by explanations referring to the specific evidence used in the assessments.
 
-3.3. Evaluation and Data Analysis. The method was evaluated through expert annotation, assessment by LLM-as-a-Judge, and comparison with simpler matching approaches. Two domain experts independently assessed candidate evidence and assigned proficiency levels to the relevant indicators. In parallel, a large language model was used as an automated judge to evaluate the same evidence against the competency indicators and proficiency-level descriptions. Disagreements between human experts were discussed to establish a consensus reference.
+**3.3. Evaluation and Data Analysis.** The method was evaluated through expert annotation, assessment by LLM-as-a-Judge, and comparison with simpler matching approaches. Two domain experts independently assessed candidate evidence and assigned proficiency levels to the relevant indicators. In parallel, a large language model was used as an automated judge to evaluate the same evidence against the competency indicators and proficiency-level descriptions. Disagreements between human experts were discussed to establish a consensus reference.
 
 Inter-annotator agreement was measured using appropriate agreement statistics, including ordinal Krippendorff's alpha for proficiency levels. Agreement between LLM-as-a-Judge assessments and expert consensus was also evaluated. Candidate rankings were compared with expert judgments and rankings produced by baseline methods, including keyword-based matching and competency-level matching without indicator granularity.
 

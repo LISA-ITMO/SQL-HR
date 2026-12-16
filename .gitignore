@@ -11,3 +11,5 @@ data/*
 __pycache__/
 *.pyc
 .env
+
+/docs/track-b/paper_draft/

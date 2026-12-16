@@ -495,7 +495,7 @@ Risk–coverage curves: варьировать только заранее оп�
 - `SQL-HR/docs/track-b/README.md`, `SQL-HR/docs/track-b/02.1_neurosymbolic_evidence_assessment/README.md` — актуальная постановка; исторический README в `research/ideas/research/two_research_tracks_2026/02_track_B_krm_evidence/02.1_neurosymbolic_evidence_assessment/README.md` — происхождение.
 - `SQL-HR/docs/track-b/02.1_neurosymbolic_evidence_assessment/kirill-logit-masking.md`, `krm-logit-mask/` — реализация и предварительные опыты.
 - `SQL-HR/docs/track-b/publication-plan.md`, `SQL-HR/docs/track-b/technical/technical-report.md` — предложения Дарьи и пять учебных случаев Data Analyst.
-- `SQL-HR/docs/track-b/literature/` — paper.md, paper.docx, references.md, track-b-literature-matrix.xlsx; учебные версии в `other material/how_to_make_paper_english_lessons/paper/`.
+- `SQL-HR/docs/track-b/paper_draft/` — paper.md, paper.docx, references.md, track-b-literature-matrix.xlsx; учебные версии в `other material/how_to_make_paper_english_lessons/paper/`.
 - `dissertation/dissertation_memo.md` — научно-методологические требования; `research/sql-hr/` — предыдущая статья; `research/articles/` — смежные работы.
 - `КРМ/итмо/КРМ-версия3.0 (2).xlsx`, `КРМ/мфти/` — нормативные материалы, закрытая работа.
 - `lisa_lab_26_27/TEAM_2026_27.md`, `TRACK_B_TEAM.md`, `TASK_STATUS.md`, `outputs/student_progress_review_2026-11-26/` — состояние команды.
