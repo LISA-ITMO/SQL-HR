@@ -43,3 +43,11 @@
 [21] CEN / IT Professionalism Europe. European e-Competence Framework (e-CF), e-CF Explorer. https://ecfexplorer.itprofessionalism.org/
 
 [22] Won, J., An, S. G., & Lee, J.-Y. (2026). Sieve and Sage: Efficient Distraction Filtering for Reliable RALM Abstention. Findings of the Association for Computational Linguistics: EMNLP 2026, 50655–50674. https://doi.org/10.18653/2026.findings-emnlp.2356
+
+[23] Oudkerk Pool, A., Govaerts, M. J. B., Jaarsma, D. A. D. C., & Driessen, E. W. (2018). From aggregation to interpretation: how assessors judge complex data in a competency-based portfolio. Advances in Health Sciences Education, 23, 275–287. DOI: https://doi.org/10.1007/s10459-017-9793-y
+
+[24] Thorne, J., Vlachos, A., Christodoulopoulos, C., & Mittal, A. (2018). FEVER: a Large-scale Dataset for Fact Extraction and VERification. NAACL-HLT, 809–819. DOI: https://doi.org/10.18653/v1/N18-1074
+
+[25] Jiang, Y., Bordia, S., Zhong, Z., Dognin, C., Singh, M., & Bansal, M. (2020). HoVer: A Dataset for Many-Hop Fact Extraction And Claim Verification. Findings of EMNLP, 3441–3460. DOI: https://doi.org/10.18653/v1/2020.findings-emnlp.309
+
+[26] Wadden, D., Lin, S., Lo, K., Wang, L. L., van Zuylen, M., Cohan, A., & Hajishirzi, H. (2020). Fact or Fiction: Verifying Scientific Claims. EMNLP, 7534–7550. DOI: https://doi.org/10.18653/v1/2020.emnlp-main.609
