@@ -37,7 +37,8 @@ def pairs(data=DATA, rubric=RUBRIC):
     synthetic = "pairs_20.json" in manifest["files"]
     filename = "pairs_20.json" if synthetic else "pairs_48.json"
     tasks = [(p["candidate_id"], p["requirement_id"]) for p in read(data / filename)]
-    indicators = {r["requirement_id"] for r in read(rubric)["requirements"]}
+    catalog = runner.validate_release_rubric(data, rubric, manifest)
+    indicators = {r["requirement_id"] for r in catalog["requirements"]}
     if synthetic:
         expected = {(p["candidate_id"], p["requirement_id"]) for p in read(data / "expected.json")}
     else:
@@ -228,6 +229,10 @@ def run(tasks, models, *, judging=False, enabled=False, name="all_methods",
     for model in [*models, *filter(None, [judge_model, settings.verifier])]:
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*/[a-zA-Z0-9][a-zA-Z0-9_.:-]*", model):
             raise ValueError("Ожидается имя модели вида provider/model")
+    # A notebook can reuse a plan after the rubric or release has changed.
+    allowed = set(pairs(settings.data, settings.rubric))
+    if not set(tasks) <= allowed:
+        raise ValueError("Задания не входят в выбранный выпуск")
     root = experiment(name, settings)
     total = len(tasks) * len(models) * repeats
     if enabled:
