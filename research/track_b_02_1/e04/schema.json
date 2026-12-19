@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "B021-E04 · One application and one requirement",
+  "type": "object",
+  "properties": {
+    "profile": {"$ref":"#/$defs/profile"},
+    "application": {"$ref":"#/$defs/application"},
+    "documents": {"type":"array","items":{"$ref":"#/$defs/document"},"minItems":1},
+    "requirement": {"$ref":"#/$defs/requirement"},
+    "answer": {"$ref":"#/$defs/answer"}
+  },
+  "required": ["profile","application","documents","requirement","answer"],
+  "additionalProperties": false,
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {"type":"string","pattern":"\\S"},
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "project_id": {"type":"string","pattern":"\\S"},
+              "project": {"type":"string","pattern":"\\S"}
+            },
+            "required": ["project_id","project"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["candidate_id","projects"],
+      "additionalProperties": false
+    },
+    "application": {
+      "type": "object",
+      "properties": {
+        "application_id": {"type":"string","pattern":"\\S"},
+        "candidate_id": {"type":"string","pattern":"\\S"},
+        "cohort_id": {"type":"string","pattern":"\\S"},
+        "roles": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true,"minItems":1}
+      },
+      "required": ["application_id","candidate_id","cohort_id","roles"],
+      "additionalProperties": false
+    },
+    "document": {
+      "type": "object",
+      "properties": {
+        "document_id": {"type":"string","pattern":"\\S"},
+        "application_id": {"type":"string","pattern":"\\S"},
+        "filename": {"type":"string","pattern":"\\S"},
+        "document_type": {"enum":["cv","application_form"]},
+        "text_version": {"type":"string","pattern":"\\S"},
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "page": {"anyOf":[{"type":"integer","minimum":1},{"type":"null"}]},
+              "field": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+              "text": {"type":"string"}
+            },
+            "required": ["page","field","text"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["document_id","application_id","filename","document_type","text_version","segments"],
+      "additionalProperties": false
+    },
+    "requirement": {
+      "type": "object",
+      "properties": {
+        "role": {"type":"string","pattern":"\\S"},
+        "krm_version": {"type":"string","pattern":"\\S"},
+        "competency_id": {"type":"string","pattern":"\\S"},
+        "requirement_id": {"type":"string","pattern":"\\S"},
+        "target_level": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+        "competency_description": {"type":"string","pattern":"\\S"},
+        "indicator_description": {"type":"string","pattern":"\\S"},
+        "rubric_version": {"type":"string","pattern":"\\S"},
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "criterion_id": {"type":"string","pattern":"\\S"},
+              "description": {"type":"string","pattern":"\\S"},
+              "required": {"type":"boolean"}
+            },
+            "required": ["criterion_id","description","required"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["role","krm_version","competency_id","requirement_id","target_level","competency_description","indicator_description","rubric_version","criteria"],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "document_id": {"type":"string","pattern":"\\S"},
+        "filename": {"type":"string","pattern":"\\S"},
+        "document_type": {"enum":["cv","application_form"]},
+        "text_version": {"type":"string","pattern":"\\S"},
+        "page": {"anyOf":[{"type":"integer","minimum":1},{"type":"null"}]},
+        "field": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+        "start": {"type":"integer","minimum":0},
+        "end": {"type":"integer","minimum":1}
+      },
+      "required": ["document_id","filename","document_type","text_version","page","field","start","end"],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "evidence_id": {"type":"string","pattern":"\\S"},
+        "source": {"$ref":"#/$defs/source"},
+        "quote": {"type":"string","pattern":"\\S"}
+      },
+      "required": ["evidence_id","source","quote"],
+      "additionalProperties": false
+    },
+    "fact": {
+      "type": "object",
+      "properties": {
+        "fact_id": {"type":"string","pattern":"\\S"},
+        "evidence_ids": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true,"minItems":1},
+        "actor": {"type":"string","pattern":"\\S"},
+        "action": {"type":"string","pattern":"\\S"},
+        "project_id": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+        "project": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+        "technologies": {"type":"array","items":{"type":"string","pattern":"\\S"}},
+        "result": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+        "attribution": {"type":"string","pattern":"\\S"},
+        "supported_criteria": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true}
+      },
+      "required": ["fact_id","evidence_ids","actor","action","project_id","project","technologies","result","attribution","supported_criteria"],
+      "additionalProperties": false
+    },
+    "criterion": {
+      "type": "object",
+      "properties": {
+        "criterion_id": {"type":"string","pattern":"\\S"},
+        "description": {"type":"string","pattern":"\\S"},
+        "required": {"type":"boolean"},
+        "applicable": {"anyOf":[{"type":"boolean"},{"type":"null"}]},
+        "status": {"enum":["SUPPORTED","NOT_SUPPORTED","NOT_APPLICABLE","PARTIAL","INSUFFICIENT","UNKNOWN"]},
+        "fact_ids": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true},
+        "evidence_ids": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true},
+        "reason": {"type":"string","pattern":"\\S"}
+      },
+      "required": ["criterion_id","description","required","applicable","status","fact_ids","evidence_ids","reason"],
+      "additionalProperties": false
+    },
+    "objection": {
+      "type": "object",
+      "properties": {
+        "evidence_ids": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true,"minItems":1},
+        "reason": {"type":"string","pattern":"\\S"}
+      },
+      "required": ["evidence_ids","reason"],
+      "additionalProperties": false
+    },
+    "assessment": {
+      "type": "object",
+      "properties": {
+        "state": {"enum":["SUPPORTED","PARTIAL","INSUFFICIENT"]},
+        "covered_criteria": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true},
+        "missing_criteria": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true},
+        "evidence_ids": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true},
+        "conflict_status": {"type":"string","pattern":"\\S"},
+        "conflicts": {"type":"array","items":{"$ref":"#/$defs/objection"}},
+        "counterevidence": {"type":"array","items":{"$ref":"#/$defs/objection"}},
+        "defer_to_human": {"type":"boolean"},
+        "defer_reason": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+        "reason_codes": {"type":"array","items":{"type":"string","pattern":"\\S"},"uniqueItems":true},
+        "reason": {"type":"string","pattern":"\\S"}
+      },
+      "required": ["state","covered_criteria","missing_criteria","evidence_ids","conflict_status","conflicts","counterevidence","defer_to_human","defer_reason","reason_codes","reason"],
+      "additionalProperties": false
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "run_id": {"type":"string","pattern":"\\S"},
+        "pipeline": {"type":"string","pattern":"\\S"},
+        "rubric_version": {"type":"string","pattern":"\\S"},
+        "rules_version": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+        "run_status": {"type":"string","pattern":"\\S"}
+      },
+      "required": ["run_id","pipeline","rubric_version","rules_version","run_status"],
+      "additionalProperties": false
+    },
+    "answer": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {"type":"string","pattern":"\\S"},
+        "role": {"type":"string","pattern":"\\S"},
+        "krm_version": {"type":"string","pattern":"\\S"},
+        "competency_id": {"type":"string","pattern":"\\S"},
+        "requirement_id": {"type":"string","pattern":"\\S"},
+        "target_level": {"anyOf":[{"type":"string","pattern":"\\S"},{"type":"null"}]},
+        "evidence": {"type":"array","items":{"$ref":"#/$defs/evidence"}},
+        "extracted_facts": {"type":"array","items":{"$ref":"#/$defs/fact"}},
+        "criteria": {"type":"array","items":{"$ref":"#/$defs/criterion"},"minItems":1},
+        "assessment": {"$ref":"#/$defs/assessment"},
+        "metadata": {"$ref":"#/$defs/metadata"}
+      },
+      "required": ["candidate_id","role","krm_version","competency_id","requirement_id","target_level","evidence","extracted_facts","criteria","assessment","metadata"],
+      "additionalProperties": false
+    }
+  }
+}
