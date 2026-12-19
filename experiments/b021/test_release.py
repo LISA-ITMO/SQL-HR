@@ -1,0 +1,69 @@
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import batch
+
+
+class ReleaseTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name)
+        self.rubric = self.data / "external.json"
+        self.rubric.write_bytes(batch.RUBRIC.read_bytes())
+        self.settings = batch.Settings(data=self.data, rubric=self.rubric, output=self.data / "out")
+        rubric = batch.read(self.rubric)
+        digest = hashlib.sha256(self.rubric.read_bytes()).hexdigest()
+        self.requirements = {
+            r["requirement_id"]: dict(d01_sha256=digest, pilot=dict(rubric_version=rubric["rubric_version"]))
+            for r in rubric["requirements"]
+        }
+        ids = [f"P{i:03}" for i in range(1, 13)]
+        self.files = {"first_12.json": ids, "pairs_48.json": [
+            dict(candidate_id=i, requirement_id=r) for i in ids for r in self.requirements
+        ], "requirements.json": self.requirements}
+        self.publish()
+
+    def publish(self):
+        files = {}
+        for name, value in self.files.items():
+            raw = json.dumps(value).encode()
+            (self.data / name).write_bytes(raw)
+            files[name] = hashlib.sha256(raw).hexdigest()
+        (self.data / "manifest.json").write_text(json.dumps(dict(files=files, edition_id="test")))
+
+    def test_matching_release(self):
+        self.assertEqual(len(batch.select_tasks(self.settings)), 48)
+        self.assertEqual(len(batch.pairs(*batch.dataset_paths("synthetic"))), 20)
+
+    def test_one_mismatched_requirement_even_with_limit(self):
+        self.requirements["ML-2.3"]["d01_sha256"] = "0" * 64
+        self.publish()
+        with self.assertRaisesRegex(ValueError, "ML-2.3"):
+            batch.select_tasks(self.settings, limit=1)
+
+    def test_version_mismatch(self):
+        self.requirements["ML-2.1"]["pilot"]["rubric_version"] = "0.1"
+        self.publish()
+        with self.assertRaisesRegex(ValueError, "ML-2.1"):
+            batch.select_tasks(self.settings)
+
+    def test_default_matches_approved_rubric(self):
+        approved = batch.ROOT.parents[1] / "docs/track-b/paper_02.1/method/rubric/criteria.json"
+        self.assertEqual(batch.RUBRIC.read_bytes(), approved.read_bytes())
+
+    def test_missing_hash(self):
+        del self.requirements["BD-2.1"]["d01_sha256"]
+        self.publish()
+        with self.assertRaisesRegex(ValueError, "BD-2.1"):
+            batch.select_tasks(self.settings)
+
+    def test_rubric_changed_after_planning(self):
+        tasks = batch.select_tasks(self.settings)
+        self.rubric.write_bytes(self.rubric.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            batch.run(tasks, ["test/model"], enabled=False, settings=self.settings)
+        self.assertFalse(self.settings.output.exists())

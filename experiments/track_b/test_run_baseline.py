@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import run_baseline
+import score_metrics
 
 
 FIXTURE = Path(__file__).with_name("examples") / "p001_ml21_input.json"
@@ -96,6 +97,12 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual(log["rubric_sha256"], sha256(RUBRIC_FIXTURE.read_bytes()).hexdigest())
 
     def test_b1_round_trips_e04_with_official_validator(self):
+        self.check_e04_round_trip("PARTIAL")
+
+    def test_e04_rejects_unsupported_conclusion_but_metrics_keep_prediction(self):
+        self.check_e04_round_trip("SUPPORTED")
+
+    def check_e04_round_trip(self, state):
         node = shutil.which("node")
         if node is None or not all((E04_DIR / name).is_file() for name in ("p001.json", "schema.json", "validate.cjs")):
             self.skipTest("Requires Node.js and the E04 files from PR #70 (set TRACK_B_E04_DIR)")
@@ -111,7 +118,7 @@ class BaselineTest(unittest.TestCase):
             ],
         }
         # A model can return a formally valid but wrong decision. Keep it for scoring.
-        self.answer["assessment"]["state"] = "SUPPORTED"
+        self.answer["assessment"]["state"] = state
         self.answer["criteria"][2]["applicable"] = None
         with tempfile.TemporaryDirectory() as path:
             output_dir = Path(path) / "run"
@@ -125,11 +132,19 @@ class BaselineTest(unittest.TestCase):
                 [node, str(E04_DIR / "validate.cjs"), str(generated_path)],
                 capture_output=True, text=True, check=False,
             )
-        self.assertEqual(validation.returncode, 0, validation.stderr)
+            prediction = score_metrics.read_prediction(
+                dict(candidate_id=result["candidate_id"], requirement_id=result["requirement_id"],
+                     answer="assessment.json", log="run.json"), output_dir)
+        self.assertEqual(prediction["outcome"], state)
+        if state == "PARTIAL":
+            self.assertEqual(validation.returncode, 0, validation.stderr)
+        else:
+            self.assertNotEqual(validation.returncode, 0)
+            self.assertIn("answer.assessment: unsupported conclusion", validation.stderr)
         self.assertNotIn("answer", payload)
         self.assertEqual(generated["answer"], result)
         self.assertEqual(result["evidence"], original["evidence"])
-        self.assertEqual(result["assessment"]["state"], "SUPPORTED")
+        self.assertEqual(result["assessment"]["state"], state)
         self.assertEqual(result["criteria"][2]["status"], "UNKNOWN")
         self.assertEqual(result["assessment"]["missing_criteria"], ["C3"])
         self.assertEqual(result["metadata"]["rules_version"], "not_applicable")

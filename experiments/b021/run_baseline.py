@@ -37,6 +37,34 @@ ENV_KEYS = {"MODEL", "BASE_URL", "API_KEY", "OPENAI_API_KEY", "LLM_MAX_TOKENS"}
 
 
 # ── Настройки и служебные файлы ───────────────────────────────────────────
+def validate_release_rubric(data, rubric, manifest):
+    """Bind the external D01 file to every E05 requirement, or to the synthetic snapshot."""
+    files = manifest["files"]
+    raw = rubric.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    catalog = json.loads(raw)
+    if "pairs_20.json" in files:
+        if files.get("criteria.json") != digest:
+            raise ValueError("SHA-256 рубрики не совпадает с учебным выпуском")
+        return catalog
+
+    path = data / "requirements.json"
+    if "requirements.json" not in files or not path.is_file():
+        raise ValueError("В выпуске E05 отсутствует requirements.json")
+    encoded = path.read_bytes()
+    if hashlib.sha256(encoded).hexdigest() != files["requirements.json"]:
+        raise ValueError("Изменён файл requirements.json")
+    requirements = json.loads(encoded)
+    if set(requirements) != {r["requirement_id"] for r in catalog["requirements"]}:
+        raise ValueError("Состав требований E05 не совпадает с рубрикой")
+    for rid, record in requirements.items():
+        if record.get("d01_sha256") != digest:
+            raise ValueError(f"{rid}: SHA-256 рубрики не совпадает с d01_sha256 выпуска E05")
+        if record.get("pilot", {}).get("rubric_version") != catalog["rubric_version"]:
+            raise ValueError(f"{rid}: версия рубрики не совпадает с выпуском E05")
+    return catalog
+
+
 # Из .env читаем только параметры подключения и генерации из списка ENV_KEYS.
 def read_project_env(path):
     try:
@@ -233,6 +261,12 @@ def main(argv=None, *, quiet=False):
 
     if raw and "requirement" not in source:
         args.rubric = args.rubric or PROJECT_ROOT / "criteria.json"
+        manifest_path = args.input.parent / "manifest.json"
+        if "profile" in source and manifest_path.is_file():
+            try:
+                validate_release_rubric(args.input.parent, args.rubric, json.loads(manifest_path.read_bytes()))
+            except (OSError, ValueError, KeyError) as error:
+                parser.error(str(error))
         if "profile" in source and "requirement_id" not in source:
             parser.error("Pass --requirement for an E05 profile")
 
