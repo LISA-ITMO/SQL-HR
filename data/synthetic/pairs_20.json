@@ -1,0 +1,82 @@
+[
+  {
+    "candidate_id": "R01",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R02",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R03",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R04",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R05",
+    "requirement_id": "ML-2.3"
+  },
+  {
+    "candidate_id": "R06",
+    "requirement_id": "ML-2.3"
+  },
+  {
+    "candidate_id": "R07",
+    "requirement_id": "ML-2.3"
+  },
+  {
+    "candidate_id": "R08",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R09",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R10",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R11",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R12",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R13",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "R14",
+    "requirement_id": "BD-2.1"
+  },
+  {
+    "candidate_id": "R15",
+    "requirement_id": "ML-2.2"
+  },
+  {
+    "candidate_id": "R16",
+    "requirement_id": "ML-2.3"
+  },
+  {
+    "candidate_id": "R17",
+    "requirement_id": "ML-2.3"
+  },
+  {
+    "candidate_id": "R18",
+    "requirement_id": "ML-2.3"
+  },
+  {
+    "candidate_id": "R19",
+    "requirement_id": "ML-2.3"
+  },
+  {
+    "candidate_id": "R20",
+    "requirement_id": "ML-2.1"
+  }
+]

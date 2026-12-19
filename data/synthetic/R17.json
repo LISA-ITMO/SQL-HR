@@ -1,0 +1,34 @@
+{
+  "profile": {
+    "candidate_id": "R17",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "R17-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "308045877b6334119fcb9a18fdb18b8fd0b55daa9d0cb505197825c6755bf947",
+      "segments": [
+        {
+          "field": null,
+          "page": 1,
+          "text": "Из-за 1% положительных примеров я выбрал PR-AUC"
+        }
+      ]
+    },
+    {
+      "document_id": "R17-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "1ce0b1ba40991b4f4af35f8b98e174eb706abaf010462d9bab87f6f873943c10",
+      "segments": [
+        {
+          "field": "Мой вклад",
+          "page": null,
+          "text": "Я вычислил PR-AUC на тесте для этой модели"
+        }
+      ]
+    }
+  ]
+}

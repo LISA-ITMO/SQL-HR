@@ -1,0 +1,21 @@
+{
+  "profile": {
+    "candidate_id": "R20",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "R20-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "deb87739d76df9e6f875fe66a3cd6d6e65c252509c61fd3c3f34604d3f8febad",
+      "segments": [
+        {
+          "field": null,
+          "page": 1,
+          "text": "Я обучил CatBoost для оттока в A"
+        }
+      ]
+    }
+  ]
+}

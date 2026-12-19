@@ -1,0 +1,752 @@
+[
+  {
+    "candidate_id": "R01",
+    "requirement_id": "ML-2.1",
+    "state": "PARTIAL",
+    "reason": "C1, C2. Личный выбор и обучение неизвестны, как в [P001](../output_example.md)",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "PARTIAL",
+      "satisfied": {
+        "C1": [
+          "F1"
+        ],
+        "C2": [
+          "F1"
+        ]
+      },
+      "missing": [
+        "C3"
+      ],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2. Личный выбор и обучение неизвестны, как в [P001](../output_example.md)"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Команда применяла CatBoost для прогноза оттока.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Кандидат подготовил данные и построил графики.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Команда применила CatBoost для оттока"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "Я готовил данные и строил графики"
+      }
+    }
+  },
+  {
+    "candidate_id": "R02",
+    "requirement_id": "ML-2.1",
+    "state": "SUPPORTED",
+    "reason": "C1, C2, C3. Оба личных действия относятся к одной модели",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "SUPPORTED",
+      "satisfied": {
+        "C1": [
+          "F1"
+        ],
+        "C2": [
+          "F1"
+        ],
+        "C3": [
+          "F1",
+          "F2"
+        ]
+      },
+      "missing": [],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2, C3. Оба личных действия относятся к одной модели"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Кандидат обучил CatBoost для прогноза оттока.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Кандидат выбрал CatBoost.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Я обучил CatBoost для оттока в A"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "В A я выбрал CatBoost"
+      }
+    }
+  },
+  {
+    "candidate_id": "R03",
+    "requirement_id": "ML-2.1",
+    "state": "PARTIAL",
+    "reason": "A даёт C1, C2. Выбор из B не переносится",
+    "conflict": false,
+    "defer_to_human": false
+  },
+  {
+    "candidate_id": "R04",
+    "requirement_id": "ML-2.1",
+    "state": "INSUFFICIENT",
+    "reason": "Нет выполненных условий",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "INSUFFICIENT",
+      "satisfied": {},
+      "missing": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "Нет выполненных условий"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": null,
+        "statement": "Кандидат сообщает о знании CatBoost.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": null,
+        "statement": "Кандидат намерен освоить CatBoost.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Знаю CatBoost"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "Планирую освоить CatBoost"
+      }
+    }
+  },
+  {
+    "candidate_id": "R05",
+    "requirement_id": "ML-2.3",
+    "state": "SUPPORTED",
+    "reason": "C1, C2. C3 неприменим",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "SUPPORTED",
+      "satisfied": {
+        "C1": [
+          "F3"
+        ],
+        "C2": [
+          "F1"
+        ]
+      },
+      "missing": [],
+      "not_applicable": [
+        "C3"
+      ],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2. C3 неприменим"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Кандидат обучил модель оттока и измерил ROC-AUC на тестовой выборке.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Классы сбалансированы.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F3",
+        "project_id": "A",
+        "statement": "Кандидат выбрал ROC-AUC для модели оттока.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "В A я обучил модель оттока и измерил ROC-AUC на тесте. Классы сбалансированы"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "В проекте A я выбрал ROC-AUC для модели оттока"
+      }
+    }
+  },
+  {
+    "candidate_id": "R06",
+    "requirement_id": "ML-2.3",
+    "state": "PARTIAL",
+    "reason": "A даёт C2 и неприменимость C3. B даёт C1, применимость C3 неизвестна. Единого подтверждения нет",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "PARTIAL",
+      "satisfied": {
+        "C2": [
+          "F1"
+        ]
+      },
+      "missing": [
+        "C1"
+      ],
+      "not_applicable": [
+        "C3"
+      ],
+      "unknown_applicability": [],
+      "alternate_groups": [
+        {
+          "project_id": "B",
+          "satisfied": {
+            "C1": [
+              "F3"
+            ]
+          },
+          "missing": [
+            "C2"
+          ],
+          "unknown_applicability": [
+            "C3"
+          ]
+        }
+      ],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "A даёт C2 и неприменимость C3. B даёт C1, применимость C3 неизвестна. Единого подтверждения нет"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Кандидат обучил модель оттока и измерил ROC-AUC на тестовой выборке.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Классы сбалансированы.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F3",
+        "project_id": "B",
+        "statement": "Кандидат выбрал ROC-AUC для модели оттока.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "В A я обучил модель оттока и измерил ROC-AUC на тесте. Классы сбалансированы"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "В проекте B я выбрал ROC-AUC для модели оттока"
+      }
+    }
+  },
+  {
+    "candidate_id": "R07",
+    "requirement_id": "ML-2.3",
+    "state": "PARTIAL",
+    "reason": "Только C1. Обучение не подтверждает измерение качества",
+    "conflict": false,
+    "defer_to_human": false
+  },
+  {
+    "candidate_id": "R08",
+    "requirement_id": "ML-2.1",
+    "state": "PARTIAL",
+    "reason": "C1, C2. Один факт, две ссылки, выбор неизвестен",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "PARTIAL",
+      "satisfied": {
+        "C1": [
+          "F1"
+        ],
+        "C2": [
+          "F1"
+        ]
+      },
+      "missing": [
+        "C3"
+      ],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2. Один факт, две ссылки, выбор неизвестен"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Кандидат один раз обучил CatBoost для прогноза оттока.",
+        "evidence_ids": [
+          "E1",
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Я обучил CatBoost для оттока"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "Я обучил CatBoost для оттока"
+      }
+    }
+  },
+  {
+    "candidate_id": "R09",
+    "requirement_id": "ML-2.1",
+    "state": "PARTIAL",
+    "reason": "C1, C2. Автор действий неизвестен",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "PARTIAL",
+      "satisfied": {
+        "C1": [
+          "F1"
+        ],
+        "C2": [
+          "F1"
+        ]
+      },
+      "missing": [
+        "C3"
+      ],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2. Автор действий неизвестен"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "В проекте использовали CatBoost для прогноза оттока, исполнитель не назван.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Выбор и обучение модели описаны без указания исполнителя.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Для оттока применили CatBoost"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "Метод выбрали и обучили"
+      }
+    }
+  },
+  {
+    "candidate_id": "R10",
+    "requirement_id": "ML-2.1",
+    "state": "PARTIAL",
+    "reason": "C1, C2. По C3 уточнить, кто выбрал метод",
+    "conflict": true,
+    "defer_to_human": true,
+    "details": {
+      "label": "PARTIAL",
+      "satisfied": {
+        "C1": [
+          "F2"
+        ],
+        "C2": [
+          "F2"
+        ]
+      },
+      "missing": [
+        "C3"
+      ],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": true,
+      "defer_to_human": true,
+      "reason": "C1, C2. По C3 уточнить, кто выбрал метод",
+      "review_question": "Кто участвовал в выборе CatBoost для проекта A?"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Кандидат сообщает, что выбрал CatBoost для прогноза оттока.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Кандидат обучил CatBoost для прогноза оттока.",
+        "evidence_ids": [
+          "E1",
+          "E2"
+        ]
+      },
+      {
+        "fact_id": "F3",
+        "project_id": "A",
+        "statement": "Кандидат сообщает, что выбор метода сделал только руководитель.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Я выбрал и обучил CatBoost для оттока"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "Метод выбрал только руководитель, я его обучил"
+      }
+    }
+  },
+  {
+    "candidate_id": "R11",
+    "requirement_id": "ML-2.1",
+    "state": "SUPPORTED",
+    "reason": "C1, C2, C3. Спор о числе не влияет на ML-2.1",
+    "conflict": true,
+    "defer_to_human": false
+  },
+  {
+    "candidate_id": "R12",
+    "requirement_id": "ML-2.1",
+    "state": "PARTIAL",
+    "reason": "C1, C2. Разные методы",
+    "conflict": false,
+    "defer_to_human": false
+  },
+  {
+    "candidate_id": "R13",
+    "requirement_id": "ML-2.1",
+    "state": "PARTIAL",
+    "reason": "C1, C2 первого запуска. Разные события",
+    "conflict": false,
+    "defer_to_human": false
+  },
+  {
+    "candidate_id": "R14",
+    "requirement_id": "BD-2.1",
+    "state": "SUPPORTED",
+    "reason": "C1, C2. Достаточно проверки одного требования",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "SUPPORTED",
+      "satisfied": {
+        "C1": [
+          "F1"
+        ],
+        "C2": [
+          "F2"
+        ]
+      },
+      "missing": [],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2. Достаточно проверки одного требования"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Один и тот же клиент не должен входить в train и test набора для оттока.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Кандидат проверил пересечения train и test по ID клиента.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "В задаче оттока клиенты train и test не должны пересекаться"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "Я проверил пересечение по ID клиента"
+      }
+    }
+  },
+  {
+    "candidate_id": "R15",
+    "requirement_id": "ML-2.2",
+    "state": "SUPPORTED",
+    "reason": "C1, C2. Отбор допустим вместо создания",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "SUPPORTED",
+      "satisfied": {
+        "C1": [
+          "F1"
+        ],
+        "C2": [
+          "F2"
+        ]
+      },
+      "missing": [],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2. Отбор допустим вместо создания"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Кандидат заполнил пропуски медианой.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Кандидат отобрал признаки по дисперсии на тех же данных.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Я заполнил пропуски медианой"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "На тех же данных я отобрал признаки по дисперсии"
+      }
+    }
+  },
+  {
+    "candidate_id": "R16",
+    "requirement_id": "ML-2.3",
+    "state": "PARTIAL",
+    "reason": "C1, C2. Не описано, как учтён дисбаланс",
+    "conflict": false,
+    "defer_to_human": false
+  },
+  {
+    "candidate_id": "R17",
+    "requirement_id": "ML-2.3",
+    "state": "SUPPORTED",
+    "reason": "C1, C2, C3. Обоснованная метрика закрывает C1 и C3",
+    "conflict": false,
+    "defer_to_human": false
+  },
+  {
+    "candidate_id": "R18",
+    "requirement_id": "ML-2.3",
+    "state": "PARTIAL",
+    "reason": "C1, C2. Применимость C3 неизвестна",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "PARTIAL",
+      "satisfied": {
+        "C1": [
+          "F1"
+        ],
+        "C2": [
+          "F1"
+        ]
+      },
+      "missing": [],
+      "not_applicable": [],
+      "unknown_applicability": [
+        "C3"
+      ],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2. Применимость C3 неизвестна"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Кандидат выбрал F1 и измерил её на тестовой выборке классификатора.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      {
+        "fact_id": "F2",
+        "project_id": "A",
+        "statement": "Распределение классов неизвестно.",
+        "evidence_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Я выбрал и измерил F1 на тесте для классификатора"
+      },
+      "E2": {
+        "source": "Анкета v1, поле «Мой вклад»",
+        "quote": "Распределение классов неизвестно"
+      }
+    }
+  },
+  {
+    "candidate_id": "R19",
+    "requirement_id": "ML-2.3",
+    "state": "SUPPORTED",
+    "reason": "C1, C2. C3 неприменим",
+    "conflict": false,
+    "defer_to_human": false
+  },
+  {
+    "candidate_id": "R20",
+    "requirement_id": "ML-2.1",
+    "state": "PARTIAL",
+    "reason": "C1, C2. Без основания выбора C3 теряется",
+    "conflict": false,
+    "defer_to_human": false,
+    "details": {
+      "label": "PARTIAL",
+      "satisfied": {
+        "C1": [
+          "F1"
+        ],
+        "C2": [
+          "F1"
+        ]
+      },
+      "missing": [
+        "C3"
+      ],
+      "not_applicable": [],
+      "unknown_applicability": [],
+      "alternate_groups": [],
+      "conflict": false,
+      "defer_to_human": false,
+      "reason": "C1, C2. Без основания выбора C3 теряется"
+    },
+    "reference_facts": [
+      {
+        "fact_id": "F1",
+        "project_id": "A",
+        "statement": "Кандидат обучил CatBoost для прогноза оттока.",
+        "evidence_ids": [
+          "E1"
+        ]
+      }
+    ],
+    "reference_evidence": {
+      "E1": {
+        "source": "CV v1, стр. 1",
+        "quote": "Я обучил CatBoost для оттока в A"
+      }
+    }
+  }
+]
