@@ -5,6 +5,7 @@
 | Задача | Где начать |
 |---|---|
 | Запустить B1–B4, Verify и расчёт метрик | [Сборка Кирилла](experiments/b021/README.md) · [ноутбук сравнения](experiments/b021/notebooks/02_all_methods.ipynb) |
+| Проверить устойчивость ML-2.1 на восьми правках | [Набор validate](experiments/b021/data/validate/README.md) · [ноутбук 04](experiments/b021/notebooks/04_validate.ipynb) |
 | Подготовить независимую разметку | [Распределение пар и шаблоны](experiments/b021/task/README.md) |
 | Воспроизвести B1–B3, независимую оценку, Verify и тесты Артёма | [Исходные раннеры](experiments/track_b/README.md) |
 | Проверить правила сравнения | [Протокол](docs/track-b/paper_02.1/method/comparison_protocol.md) · [метод](docs/track-b/paper_02.1/method/method_overview.md) · [индикаторы КРМ](docs/track-b/paper_02.1/method/krm_pilot_notes.md) |

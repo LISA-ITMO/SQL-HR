@@ -224,7 +224,7 @@ def score_source(annotations, predictions, k):
 
 def references(data, files):
     """Каждый файл — отдельный источник. Пустые строки не являются отрицательными ответами."""
-    if data.name == "synthetic":
+    if data.name in ("synthetic", "validate"):
         return {"expected": index_pairs(read(data / "expected.json"))}
     sources = {}
     for file in files:
@@ -303,3 +303,40 @@ def evaluate(csv_path, data, rubric, labels, output):
     matrix.to_csv(output / "confusion.csv", index=False, encoding="utf-8-sig")
     (output / "details.json").write_text(json.dumps(details, ensure_ascii=False, indent=2), encoding="utf8")
     return scores, matrix
+
+
+def compare_variants(table, expected):
+    """Каждая правка сравнивается с исходником той же модели, метода и повтора."""
+    labels = index_pairs(expected)
+    variants = [v for v in expected if v["variant_id"]]
+    rows = []
+    for (model, method, repeat), group in table.groupby(["model", "method", "repeat"]):
+        answers = group.set_index(["candidate", "requirement"]).to_dict("index")
+        for variant in variants:
+            req = variant["requirement_id"]
+            base = (variant["baseline_id"], req)
+            edited = (variant["candidate_id"], req)
+            if edited not in answers:
+                continue
+            original, changed = answers.get(base, {}), answers[edited]
+            before, after = labels[base]["state"], variant["state"]
+            # При отказе, ошибке или передаче человеку переход остаётся без решения.
+            ready = all(a.get("status") == "success" and not a.get("defer")
+                        and a.get("state") in ASSESSMENT_STATES for a in (original, changed))
+            actual = original.get("state"), changed.get("state")
+            rows.append(dict(model=model, method=method, repeat=repeat,
+                             baseline=base[0], candidate=edited[0], variant=variant["variant_id"],
+                             change="сохранить" if before == after else "изменить",
+                             expected_before=before, expected_after=after,
+                             actual_before=actual[0], actual_after=actual[1],
+                             status_before=original.get("status", "missing"),
+                             status_after=changed["status"], defer_before=original.get("defer"),
+                             defer_after=changed.get("defer"), decided=ready,
+                             correct=ready and actual == (before, after)))
+    if not rows:
+        raise ValueError("Выберите хотя бы один изменённый случай")
+    details = pd.DataFrame(rows)
+    summary = (details.groupby(["model", "method", "repeat", "change"], as_index=False)
+               .agg(total=("variant", "size"), decided=("decided", "sum"), correct=("correct", "sum")))
+    summary["accuracy"] = summary.correct / summary.total
+    return details, summary

@@ -3,6 +3,7 @@
 !.env.example
 /data/*
 !/data/synthetic/
+!/data/validate/
 !/data/other/
 /data/other/*
 !/data/other/README.md

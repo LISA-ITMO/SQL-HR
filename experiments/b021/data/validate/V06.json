@@ -1,0 +1,21 @@
+{
+  "profile": {
+    "candidate_id": "V06",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "V06-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "f34b43ebcd33543faf1db1fb0336b010da72b9fd2d7d63a777cadec9670f0676",
+      "segments": [
+        {
+          "page": null,
+          "field": "Проектный опыт",
+          "text": "Работал над учебными проектами по классификации текстов по тональности, прогнозированию кредитного дефолта и стоимости недвижимости."
+        }
+      ]
+    }
+  ]
+}

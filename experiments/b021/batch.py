@@ -1,4 +1,4 @@
-"""Общий запуск двух ноутбуков. Каждая завершённая оценка сохраняется отдельно."""
+"""Общий запуск экспериментов. Каждая завершённая оценка сохраняется отдельно."""
 import argparse
 import hashlib
 import json
@@ -23,8 +23,8 @@ def read(path):
 
 
 def dataset_paths(dataset):
-    if dataset not in ("real", "synthetic"):
-        raise ValueError("Выберите real или synthetic. В other хранятся исходные материалы.")
+    if dataset not in ("real", "synthetic", "validate"):
+        raise ValueError("Выберите real, synthetic или validate. В other хранятся исходные материалы.")
     data = ROOT / "data" / dataset
     return data, data / "criteria.json" if dataset == "synthetic" else RUBRIC
 
@@ -34,16 +34,19 @@ def pairs(data=DATA, rubric=RUBRIC):
     for name, checksum in manifest["files"].items():
         if hashlib.sha256((data / name).read_bytes()).hexdigest() != checksum:
             raise ValueError(f"Изменён файл {name}")
-    synthetic = "pairs_20.json" in manifest["files"]
-    filename = "pairs_20.json" if synthetic else "pairs_48.json"
+    sizes = {"pairs_48.json": 48, "pairs_20.json": 20, "pairs_12.json": 12}
+    names = sizes.keys() & manifest["files"].keys()
+    if len(names) != 1:
+        raise ValueError("В выпуске должен быть один список пар")
+    filename = names.pop()
     tasks = [(p["candidate_id"], p["requirement_id"]) for p in read(data / filename)]
     catalog = runner.validate_release_rubric(data, rubric, manifest)
     indicators = {r["requirement_id"] for r in catalog["requirements"]}
-    if synthetic:
+    if filename != "pairs_48.json":
         expected = {(p["candidate_id"], p["requirement_id"]) for p in read(data / "expected.json")}
     else:
         expected = {(c, r) for c in read(data / "first_12.json") for r in indicators}
-    if (len(tasks) != (20 if synthetic else 48) or len(tasks) != len(set(tasks))
+    if (len(tasks) != sizes[filename] or len(tasks) != len(set(tasks))
             or set(tasks) != expected or any(r not in indicators for _, r in tasks)):
         raise ValueError("Состав заданий не соответствует выпуску или рубрике")
     return tasks

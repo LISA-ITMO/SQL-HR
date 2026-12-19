@@ -43,6 +43,10 @@ def validate_release_rubric(data, rubric, manifest):
     raw = rubric.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     catalog = json.loads(raw)
+    if "pairs_12.json" in files:
+        if manifest.get("rubric_sha256") != digest or manifest.get("rubric_version") != catalog["rubric_version"]:
+            raise ValueError("Рубрика не совпадает с выпуском validate")
+        return catalog
     if "pairs_20.json" in files:
         if files.get("criteria.json") != digest:
             raise ValueError("SHA-256 рубрики не совпадает с учебным выпуском")
