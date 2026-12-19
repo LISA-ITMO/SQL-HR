@@ -1,0 +1,34 @@
+{
+  "profile": {
+    "candidate_id": "R11",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "R11-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "69a242d8c15ed967923ec19bd787340211e38e5803dc0cad9c2651991726493b",
+      "segments": [
+        {
+          "field": null,
+          "page": 1,
+          "text": "Я выбрал и обучил CatBoost для оттока. На тесте ROC-AUC 0,85"
+        }
+      ]
+    },
+    {
+      "document_id": "R11-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "14f295b87c3a5bae88363be7d2e0d449735f988d6a8a3e822ed797db238985f4",
+      "segments": [
+        {
+          "field": "Мой вклад",
+          "page": null,
+          "text": "У той же модели на том же тесте ROC-AUC 0,81"
+        }
+      ]
+    }
+  ]
+}

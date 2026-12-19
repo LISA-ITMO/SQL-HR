@@ -1,63 +1,31 @@
-# SQL-HR
+# SQL-HR · пилот Track B 02.1
 
-SQL-HR — сервис подбора кандидатов из CSV-базы с LLM (OpenAI-совместимый API), FastAPI и Streamlit.
+Проверяем, какие требования ML Engineer подтверждаются анкетой и резюме. Сравниваем решения модели по полным документам и по извлечённым фактам с решениями правил на тех же фактах.
 
-## Пилот B 02.1 · 7–13 декабря 2026 года
-
-По резюме и анкете LISA проверяем, какие из четырёх требований ML Engineer кандидат подтвердил документами. Для каждого решения сохраняем цитаты и объясняем, каких сведений не хватает.
-
-[Задачи команды](https://github.com/orgs/LISA-ITMO/projects/8) · [План спринта](docs/track-b/paper_02.1/plan.md) · [Описание метода](docs/track-b/paper_02.1/method/method_overview.md) · [Четыре индикатора КРМ](docs/track-b/paper_02.1/method/krm_pilot_notes.md) · [Пример JSON](docs/track-b/paper_02.1/method/output_example.md)
-
-| Когда | Что готовим |
+| Задача | Где начать |
 |---|---|
-| 7–8 декабря | Согласуем требования, рубрику и формат данных |
-| 9–10 декабря | Собираем 12 профилей, описываем правила и начинаем независимую разметку |
-| 11 декабря | Проверяем всю цепочку на учебном примере |
-| 12 декабря | Сравниваем B1, B3 и B4 на одних и тех же парах |
-| 13 декабря | Показываем повторный запуск и разбираем ошибки |
+| Запустить B1–B4, Verify и расчёт метрик | [Сборка Кирилла](experiments/b021/README.md) · [ноутбук сравнения](experiments/b021/notebooks/02_all_methods.ipynb) |
+| Подготовить независимую разметку | [Распределение пар и шаблоны](experiments/b021/task/README.md) |
+| Воспроизвести B1–B3, независимую оценку, Verify и тесты Артёма | [Исходные раннеры](experiments/track_b/README.md) |
+| Проверить правила сравнения | [Протокол](docs/track-b/paper_02.1/method/comparison_protocol.md) · [метод](docs/track-b/paper_02.1/method/method_overview.md) · [индикаторы КРМ](docs/track-b/paper_02.1/method/krm_pilot_notes.md) |
+| Найти материалы статьи | [Пилот 02.1](docs/track-b/paper_02.1/README.md) · [обзор трека](docs/track-b/README.md) · [английский черновик](docs/track-b/paper_draft/paper.md) · [библиография](docs/track-b/paper_draft/references.md) |
 
-Дарья отвечает за требования и рубрику, Екатерина за данные и JSON, Кирилл за извлечение и правила B4, Артём за сравнения и метрики. Для B3 и B4 берём один файл фактов, чтобы проверить, как меняется результат, когда решение вместо LLM принимают правила Python.
+## Первый запуск без API
 
-PR направляйте в `research/track-b-paper-02.1`. В GitHub размещайте код, учебные примеры и сводные результаты. Анкеты, резюме, личные ссылки и исходную книгу КРМ храните в закрытом хранилище.
+Из корня репозитория в отдельном окружении Python 3.12 выполните
 
-[Материалы пилота](docs/track-b/paper_02.1/README.md) · [Широкий трек B](docs/track-b/README.md) · [Английский черновик](docs/track-b/paper_draft/paper.docx) · [Черновик в Markdown](docs/track-b/paper_draft/paper.md) · [Библиография](docs/track-b/paper_draft/references.md) · [Матрица литературы](docs/track-b/paper_draft/track-b-literature-matrix.xlsx)
-
-## Деплой
-
-1. Клонировать репозиторий и дать разрешения:
 ```bash
-git clone -b main https://github.com/LISA-ITMO/SQL-HR
-cd SQL-HR
-mkdir -p results
-
-# Для Linux
-chmod 777 data results
-chmod 755 db
+cd experiments/b021
+python -m pip install -r requirements.txt
+python -m jupyter lab notebooks/02_all_methods.ipynb
 ```
 
-2. Скопировать `candidates.csv` в папку `data/`.
+В настройках ноутбука выберите `DATASET = "synthetic"`, оставьте `RUN = False` и выполните ячейки до плана запросов. Для 20 учебных пар, одной модели и одного повтора план содержит 80 оценок до учёта сохранённых результатов.
 
-3. Переименовать 'example.env' в `.env` заполнить поля `MODEL`, `API_KEY`, `BASE_URL`.
-Текущее значение:
-```env
-MODEL=gpt-oss:120b
-API_KEY=secret_key
-BASE_URL=http://192.168.103.19:11434/v1
-```
+Для реального прогона сверьте версию рубрики с выпуском E05 и инструкцией разметчиков. Храните ключи, анкеты, CV, исходную книгу КРМ и ответы разметчиков вне Git. Перед отправкой провайдеру проверьте обезличивание. Перед коммитом очистите выводы ноутбуков.
 
-4. Запуск:
-```bash
-docker-compose up --build
-```
+## Ветки
 
-5. Чтобы пересоздать БД:
-- остановить сервисы:
-```bash
-docker-compose down
-```
-- удалить данные Postgres из папки `db/postgres`.
+Исследовательские PR направляйте в [research/track-b-paper-02.1](https://github.com/LISA-ITMO/SQL-HR/tree/research/track-b-paper-02.1). [Доска команды](https://github.com/orgs/LISA-ITMO/projects/8/views/1).
 
-6. Запустить заново:
-```bash
-docker-compose up --build
-```
+Приложение SQL-HR, сервер, интерфейс, загрузчик, база и инструкции Docker остаются в [main](https://github.com/LISA-ITMO/SQL-HR/tree/main). [Версия приложения на момент разделения](https://github.com/LISA-ITMO/SQL-HR/tree/b59bbd184957cf77290198d1beae8694f5be0350).

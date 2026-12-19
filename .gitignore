@@ -1,15 +1,18 @@
 .claude/
 hf-cache/
 cross-encoder/
-results/*
+results/
 db/postgres/
-
-data/*
-
-!data/candidates_synth.csv
-
+/data/
 __pycache__/
-*.pyc
+*.py[cod]
 .env
-
+.env.*
+!.env.example
+.venv/
+.ipynb_checkpoints/
+.DS_Store
 /docs/track-b/paper_draft/
+
+# Local annotations from the original layout of PR #75
+/task/answers/

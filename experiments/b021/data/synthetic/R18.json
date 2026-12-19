@@ -1,0 +1,34 @@
+{
+  "profile": {
+    "candidate_id": "R18",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "R18-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "bf4a1978caf886d9841ee768d425bccfcd7e1273c4773d2a69afdac5e7b6ebd0",
+      "segments": [
+        {
+          "field": null,
+          "page": 1,
+          "text": "Я выбрал и измерил F1 на тесте для классификатора"
+        }
+      ]
+    },
+    {
+      "document_id": "R18-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "753b4f6eec1b4bb4c5ccf2fb3c9bd8d1bc97f5644952aa2a7d61a7da45786d14",
+      "segments": [
+        {
+          "field": "Мой вклад",
+          "page": null,
+          "text": "Распределение классов неизвестно"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "profile": {
+    "candidate_id": "R09",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "R09-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "1cd757e095314f5b09d0b9c3b97dbe3ab747fc87ec596bdc0108dfbac45181ad",
+      "segments": [
+        {
+          "field": null,
+          "page": 1,
+          "text": "Для оттока применили CatBoost"
+        }
+      ]
+    },
+    {
+      "document_id": "R09-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "6e0dfb0beab27ff57f0668aa835de1628845875aa8c6c679c965fadbc64afa40",
+      "segments": [
+        {
+          "field": "Мой вклад",
+          "page": null,
+          "text": "Метод выбрали и обучили"
+        }
+      ]
+    }
+  ]
+}

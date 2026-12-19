@@ -1,0 +1,5 @@
+jsonschema>=4.20,<5
+openai>=2.54,<3
+pandas>=2,<4
+ipykernel>=6
+jupyterlab>=4,<5

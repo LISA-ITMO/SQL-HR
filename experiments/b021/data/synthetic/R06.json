@@ -1,0 +1,34 @@
+{
+  "profile": {
+    "candidate_id": "R06",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "R06-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "86b6cbb0325789a161210a3937b3c1a5b43463d6453ef87650f7a9b59662b372",
+      "segments": [
+        {
+          "field": null,
+          "page": 1,
+          "text": "В A я обучил модель оттока и измерил ROC-AUC на тесте. Классы сбалансированы"
+        }
+      ]
+    },
+    {
+      "document_id": "R06-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "5c1064b256169cdf93a8d5ba877d970585ec82700d9b69aef17f9bb0df8ca1a4",
+      "segments": [
+        {
+          "field": "Мой вклад",
+          "page": null,
+          "text": "В проекте B я выбрал ROC-AUC для модели оттока"
+        }
+      ]
+    }
+  ]
+}

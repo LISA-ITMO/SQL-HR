@@ -1,0 +1,34 @@
+{
+  "profile": {
+    "candidate_id": "R10",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "R10-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "e8317774fa914cf5b24d7fe56a3ef696da5ad5f48ea79b9a0ac0e54a451654f0",
+      "segments": [
+        {
+          "field": null,
+          "page": 1,
+          "text": "Я выбрал и обучил CatBoost для оттока"
+        }
+      ]
+    },
+    {
+      "document_id": "R10-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "92c0b1b1b1903ef23506e29739ce93d5a3ddef983b21e5bae6d600bc58cb9361",
+      "segments": [
+        {
+          "field": "Мой вклад",
+          "page": null,
+          "text": "Метод выбрал только руководитель, я его обучил"
+        }
+      ]
+    }
+  ]
+}
