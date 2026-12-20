@@ -316,9 +316,8 @@ def compare_variants(table, expected):
             req = variant["requirement_id"]
             base = (variant["baseline_id"], req)
             edited = (variant["candidate_id"], req)
-            if edited not in answers:
-                continue
-            original, changed = answers.get(base, {}), answers[edited]
+            # Count every planned transition, even if either prediction is missing.
+            original, changed = answers.get(base, {}), answers.get(edited, {})
             before, after = labels[base]["state"], variant["state"]
             # При отказе, ошибке или передаче человеку переход остаётся без решения.
             ready = all(a.get("status") == "success" and not a.get("defer")
@@ -330,7 +329,7 @@ def compare_variants(table, expected):
                              expected_before=before, expected_after=after,
                              actual_before=actual[0], actual_after=actual[1],
                              status_before=original.get("status", "missing"),
-                             status_after=changed["status"], defer_before=original.get("defer"),
+                             status_after=changed.get("status", "missing"), defer_before=original.get("defer"),
                              defer_after=changed.get("defer"), decided=ready,
                              correct=ready and actual == (before, after)))
     if not rows:

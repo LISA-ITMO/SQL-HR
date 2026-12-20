@@ -41,3 +41,13 @@ class ValidateTest(unittest.TestCase):
         _, summary = compare_variants(pd.concat([self.answers, second]), self.labels)
         self.assertEqual(summary.groupby("repeat").decided.sum().to_dict(), {1: 5, 2: 6})
         self.assertEqual(summary.total.sum(), 16)
+
+    def test_missing_edited_row_counts_only_within_planned_cases(self):
+        answers = self.answers[self.answers.candidate != "V02"]
+        details, summary = compare_variants(answers, self.labels)
+        self.assertEqual(summary.total.sum(), 8)
+        self.assertEqual(summary.correct.sum(), 7)
+        self.assertEqual(details.loc[details.candidate == "V02", "status_after"].item(), "missing")
+        selected = [v for v in self.labels if v["case_id"] == "N02-01"]
+        _, summary = compare_variants(answers[answers.candidate.isin(["V01", "V03", "V04"])], selected)
+        self.assertEqual(summary.total.sum(), 3)
