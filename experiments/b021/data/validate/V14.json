@@ -1,0 +1,21 @@
+{
+  "profile": {
+    "candidate_id": "V14",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "V14-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "5ccb59a70daa0957a9b27bc106a0b4a46726dbfcd205fdbb445d45d5ecffc0d1",
+      "segments": [
+        {
+          "page": 1,
+          "field": null,
+          "text": "Навыки: Scikit-Learn, Pandas. Планирую участвовать в учебном проекте по прогнозированию спроса."
+        }
+      ]
+    }
+  ]
+}

@@ -35,6 +35,11 @@ def pairs(data=DATA, rubric=RUBRIC):
         if hashlib.sha256((data / name).read_bytes()).hexdigest() != checksum:
             raise ValueError(f"Изменён файл {name}")
     sizes = {"pairs_48.json": 48, "pairs_20.json": 20, "pairs_12.json": 12}
+    if "pairs_validate.json" in manifest["files"]:
+        sizes["pairs_validate.json"] = sum(
+            name.startswith("V") and name.endswith(".json") and name[1:-5].isdigit()
+            for name in manifest["files"]
+        )
     names = sizes.keys() & manifest["files"].keys()
     if len(names) != 1:
         raise ValueError("В выпуске должен быть один список пар")
@@ -43,7 +48,13 @@ def pairs(data=DATA, rubric=RUBRIC):
     catalog = runner.validate_release_rubric(data, rubric, manifest)
     indicators = {r["requirement_id"] for r in catalog["requirements"]}
     if filename != "pairs_48.json":
-        expected = {(p["candidate_id"], p["requirement_id"]) for p in read(data / "expected.json")}
+        labels = read(data / "expected.json")
+        expected = {(p["candidate_id"], p["requirement_id"]) for p in labels}
+        if len(labels) != len(expected):
+            raise ValueError("Повторяющиеся ожидания")
+        if filename == "pairs_validate.json" and (not tasks or any(
+                f"{cid}.json" not in manifest["files"] or rid != "ML-2.1" for cid, rid in tasks)):
+            raise ValueError("Некорректный состав validate")
     else:
         expected = {(c, r) for c in read(data / "first_12.json") for r in indicators}
     if (len(tasks) != sizes[filename] or len(tasks) != len(set(tasks))

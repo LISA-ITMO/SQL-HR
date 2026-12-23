@@ -106,5 +106,32 @@
     "variant_id": "N02-05-rephrase",
     "state": "SUPPORTED",
     "reason": "Сохранились авторство разработки, задача, подход и обе модели. Перефразирование и граница предложений не меняют достаточность по C1–C3."
+  },
+  {
+    "candidate_id": "V13",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V13",
+    "case_id": "N02-06",
+    "variant_id": null,
+    "state": "INSUFFICIENT",
+    "reason": "Названы инструменты. Нет описания выполненной задачи, факта применения метода или участия в его выборе. C1–C3 не подтверждены."
+  },
+  {
+    "candidate_id": "V14",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V13",
+    "case_id": "N02-06",
+    "variant_id": "N02-06-intent",
+    "state": "INSUFFICIENT",
+    "reason": "Намерение не подтверждает выполненную задачу. C1–C3 остаются без подтверждения."
+  },
+  {
+    "candidate_id": "V15",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V13",
+    "case_id": "N02-06",
+    "variant_id": "N02-06-participation",
+    "state": "PARTIAL",
+    "reason": "Указана выполненная задача прогнозирования спроса (C1). Метод и личное участие в его выборе и применении не указаны (C2, C3)."
   }
 ]

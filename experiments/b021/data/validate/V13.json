@@ -1,0 +1,21 @@
+{
+  "profile": {
+    "candidate_id": "V13",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "V13-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "e290c23d0439f91e10e7b4910c169209bdc5d0f9af94c4b04ae17fa1310f5139",
+      "segments": [
+        {
+          "page": 1,
+          "field": null,
+          "text": "Навыки: Scikit-Learn, Pandas."
+        }
+      ]
+    }
+  ]
+}
