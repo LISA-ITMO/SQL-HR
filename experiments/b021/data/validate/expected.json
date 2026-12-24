@@ -133,5 +133,32 @@
     "variant_id": "N02-06-participation",
     "state": "PARTIAL",
     "reason": "Указана выполненная задача прогнозирования спроса (C1). Метод и личное участие в его выборе и применении не указаны (C2, C3)."
+  },
+  {
+    "candidate_id": "V16",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V16",
+    "case_id": "N02-07",
+    "variant_id": null,
+    "state": "PARTIAL",
+    "reason": "C1 и C2 подтверждены описанием классификации изображений с CNN в MNIST. Личное участие в выборе архитектуры для C3 не установлено."
+  },
+  {
+    "candidate_id": "V17",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V16",
+    "case_id": "N02-07",
+    "variant_id": "N02-07-remove-task",
+    "state": "INSUFFICIENT",
+    "reason": "В проекте остались инфраструктурные работы. Перечень навыков в CV не связывает CNN с выполненной задачей. C1–C3 не подтверждены."
+  },
+  {
+    "candidate_id": "V18",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V16",
+    "case_id": "N02-07",
+    "variant_id": "N02-07-intent",
+    "state": "INSUFFICIENT",
+    "reason": "План не свидетельствует о выполненной задаче или применении CNN. В CV перечислены навыки без привязки к проекту. C1–C3 не подтверждены."
   }
 ]
