@@ -85,3 +85,9 @@ The ranking and evidence-traceability results were considered together to examin
 The pilot study was limited in size and focused on a selected set of professional roles. Moreover, the reliability of competency assessments depends on the quality of the available candidate documents and the interpretation of competency indicators by domain experts. Evidence extracted from candidate records does not necessarily constitute independent verification of the reported experience.
 
 Further research would investigate the applicability of the proposed method across different professional domains and competency-role frameworks. Additional attention would be given to the inference of proficiency levels and the development of neuro-symbolic reasoning mechanisms for combining multiple sources of evidence. The proposed approach could provide a foundation for decision-support systems in recruitment, research team formation, and professional development.
+
+## 6 Conclusion
+
+We assessed candidates against role-specific competency indicators and linked each proficiency judgment to the relevant passages in their documents. In the illustrative pilot, the indicator-based method achieved a higher mean Spearman correlation with expert rankings than either competency-level matching or keyword matching.
+
+When the documents did not establish the required proficiency level, the method distinguished between cases in which they supported a lower level and those in which no level could be determined. For example, a project description may report what a team achieved without specifying the candidate’s contribution. Flagging this uncertainty allows an assessor to ask which tasks the candidate performed and how independently they worked, without treating missing information as a proficiency gap.
