@@ -160,5 +160,41 @@
     "variant_id": "N02-07-intent",
     "state": "INSUFFICIENT",
     "reason": "План не свидетельствует о выполненной задаче или применении CNN. В CV перечислены навыки без привязки к проекту. C1–C3 не подтверждены."
+  },
+  {
+    "candidate_id": "V19",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V19",
+    "case_id": "N02-08",
+    "variant_id": null,
+    "state": "INSUFFICIENT",
+    "reason": "Получение новостей через API и сбор данных не устанавливают задачу МО. Перечень навыков не подтверждает применение метода."
+  },
+  {
+    "candidate_id": "V20",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V19",
+    "case_id": "N02-08",
+    "variant_id": "N02-08-intent",
+    "state": "INSUFFICIENT",
+    "reason": "Названы будущая задача и метод. Свидетельства выполнения нет."
+  },
+  {
+    "candidate_id": "V21",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V19",
+    "case_id": "N02-08",
+    "variant_id": "N02-08-application",
+    "state": "PARTIAL",
+    "reason": "Подтверждены классификация и применение логистической регрессии. Кто выбрал метод, неизвестно."
+  },
+  {
+    "candidate_id": "V22",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V19",
+    "case_id": "N02-08",
+    "variant_id": "N02-08-selection",
+    "state": "SUPPORTED",
+    "reason": "В одной задаче явно подтверждены личный выбор и обучение модели. Выполнены C1–C3."
   }
 ]

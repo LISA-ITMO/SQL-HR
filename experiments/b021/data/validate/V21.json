@@ -1,0 +1,34 @@
+{
+  "profile": {
+    "candidate_id": "V21",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "V21-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "0c38cbf467c76772988d4527e4e7304291dee0c323725c3ced399fd060ace987",
+      "segments": [
+        {
+          "page": 1,
+          "field": null,
+          "text": "Разработан проект “Telegram Bot” - многофункциональный бот для получения новостей, цитат и информации о погоде. Реализованы асинхронное взаимодействие с API, автоматизированный сбор и обработка данных из веб-источников с использованием asyncio, aiohttp и BeautifulSoup. Для автоматической классификации новостей по темам я обучил модель логистической регрессии на размеченных заголовках."
+        }
+      ]
+    },
+    {
+      "document_id": "V21-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "4759f684275f4aba9757230bc1dd632fc4c971dfe01db76b9fe7bc0d65a6cff8",
+      "segments": [
+        {
+          "page": null,
+          "field": "Hard Skills (знаю)",
+          "text": "Python, C#, Git, основы машинного обучения, анализ и обработка данных (NumPy, Pandas)."
+        }
+      ]
+    }
+  ]
+}
