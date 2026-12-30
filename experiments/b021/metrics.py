@@ -224,7 +224,7 @@ def score_source(annotations, predictions, k):
 
 def references(data, files):
     """Каждый файл — отдельный источник. Пустые строки не являются отрицательными ответами."""
-    if data.name == "synthetic":
+    if data.name in ("synthetic", "validate"):
         return {"expected": index_pairs(read(data / "expected.json"))}
     sources = {}
     for file in files:
@@ -303,3 +303,58 @@ def evaluate(csv_path, data, rubric, labels, output):
     matrix.to_csv(output / "confusion.csv", index=False, encoding="utf-8-sig")
     (output / "details.json").write_text(json.dumps(details, ensure_ascii=False, indent=2), encoding="utf8")
     return scores, matrix
+
+
+def compare_variants(table, expected):
+    """Каждая правка сравнивается с исходником той же модели, метода и повтора."""
+    labels = index_pairs(expected)
+    variants = [v for v in expected if v["variant_id"]]
+    rows = []
+    for (model, method, repeat), group in table.groupby(["model", "method", "repeat"]):
+        answers = group.set_index(["candidate", "requirement"]).to_dict("index")
+        for variant in variants:
+            req = variant["requirement_id"]
+            base = (variant["baseline_id"], req)
+            edited = (variant["candidate_id"], req)
+            # Count every planned transition, even if either prediction is missing.
+            original, changed = answers.get(base, {}), answers.get(edited, {})
+            before, after = labels[base]["state"], variant["state"]
+            # Передача человеку может быть верным ответом, но не автоматическим решением.
+            pair = (original, changed)
+            targets = (labels[base], variant)
+            valid = all(a.get("status") == "success" and a.get("state") in ASSESSMENT_STATES
+                        for a in pair)
+            ready = valid and all(a.get("defer") is False for a in pair)
+            actual = original.get("state"), changed.get("state")
+            state_ok = valid and actual == (before, after)
+            conflict_ok = valid and all(a.get("conflict_status") == t["conflict_status"]
+                                        for a, t in zip(pair, targets))
+            defer_ok = valid and all(a.get("defer") is t["defer_to_human"]
+                                     for a, t in zip(pair, targets))
+            rows.append(dict(model=model, method=method, repeat=repeat,
+                             baseline=base[0], candidate=edited[0], variant=variant["variant_id"],
+                             change="сохранить" if before == after else "изменить",
+                             expected_before=before, expected_after=after,
+                             actual_before=actual[0], actual_after=actual[1],
+                             status_before=original.get("status", "missing"),
+                             status_after=changed.get("status", "missing"), defer_before=original.get("defer"),
+                             defer_after=changed.get("defer"), decided=ready,
+                             expected_defer_before=targets[0]["defer_to_human"],
+                             expected_defer_after=variant["defer_to_human"],
+                             expected_conflict_before=targets[0]["conflict_status"],
+                             expected_conflict_after=variant["conflict_status"],
+                             conflict_before=original.get("conflict_status"),
+                             conflict_after=changed.get("conflict_status"),
+                             state_correct=state_ok, conflict_correct=conflict_ok,
+                             defer_correct=defer_ok, correct=state_ok and conflict_ok and defer_ok))
+    if not rows:
+        raise ValueError("Выберите хотя бы один изменённый случай")
+    details = pd.DataFrame(rows)
+    summary = (details.groupby(["model", "method", "repeat", "change"], as_index=False)
+               .agg(total=("variant", "size"), decided=("decided", "sum"), correct=("correct", "sum"),
+                    state_accuracy=("state_correct", "mean"),
+                    conflict_accuracy=("conflict_correct", "mean"),
+                    defer_accuracy=("defer_correct", "mean")))
+    summary["coverage"] = summary.decided / summary.total
+    summary["accuracy"] = summary.correct / summary.total
+    return details, summary

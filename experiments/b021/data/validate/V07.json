@@ -1,0 +1,34 @@
+{
+  "profile": {
+    "candidate_id": "V07",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "V07-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "67a8b23b235144552d017407541dbe4cc3715c65a6076a3e8eeca933409a9098",
+      "segments": [
+        {
+          "page": 1,
+          "field": null,
+          "text": "RASCAR. Задача — выявить ошибки детектора объектов. Использовали дообучение YOLO, модели OWLv2 и DINOv2, ансамблирование\n                   детекторов."
+        }
+      ]
+    },
+    {
+      "document_id": "V07-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "180b330bf528c07d394210a301f800fb7b47da79b0479a51939e94d033cafe93",
+      "segments": [
+        {
+          "page": null,
+          "field": "Проектный опыт",
+          "text": "В RASCAR для выявления ошибок детектора объектов я применял дообучение."
+        }
+      ]
+    }
+  ]
+}

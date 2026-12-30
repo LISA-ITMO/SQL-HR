@@ -1,0 +1,21 @@
+{
+  "profile": {
+    "candidate_id": "V05",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "V05-D2",
+      "document_type": "application_form",
+      "filename": "application_form.txt",
+      "text_version": "b68e1077a91d218cd42f5c0da3cef0e33c020fa7c4a916841a01cf1bc2e3f2ff",
+      "segments": [
+        {
+          "page": null,
+          "field": "Проектный опыт",
+          "text": "Выполнял учебные проекты по прогнозированию стоимости недвижимости, прогнозированию кредитного дефолта и классификации тональности текстов."
+        }
+      ]
+    }
+  ]
+}
