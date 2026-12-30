@@ -146,6 +146,7 @@ def run_method(folder, method, model, source, req, enabled, settings):
     if result["status"] == "success":
         answer = read(out / "assessment.json")
         result.update(defer=answer["assessment"]["defer_to_human"],
+                      conflict_status=answer["assessment"]["conflict_status"],
                       reason=answer["assessment"]["reason"], path=str(out.resolve()))
     return result, out
 

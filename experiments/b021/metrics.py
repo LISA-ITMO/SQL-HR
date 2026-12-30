@@ -319,10 +319,18 @@ def compare_variants(table, expected):
             # Count every planned transition, even if either prediction is missing.
             original, changed = answers.get(base, {}), answers.get(edited, {})
             before, after = labels[base]["state"], variant["state"]
-            # При отказе, ошибке или передаче человеку переход остаётся без решения.
-            ready = all(a.get("status") == "success" and not a.get("defer")
-                        and a.get("state") in ASSESSMENT_STATES for a in (original, changed))
+            # Передача человеку может быть верным ответом, но не автоматическим решением.
+            pair = (original, changed)
+            targets = (labels[base], variant)
+            valid = all(a.get("status") == "success" and a.get("state") in ASSESSMENT_STATES
+                        for a in pair)
+            ready = valid and all(a.get("defer") is False for a in pair)
             actual = original.get("state"), changed.get("state")
+            state_ok = valid and actual == (before, after)
+            conflict_ok = valid and all(a.get("conflict_status") == t["conflict_status"]
+                                        for a, t in zip(pair, targets))
+            defer_ok = valid and all(a.get("defer") is t["defer_to_human"]
+                                     for a, t in zip(pair, targets))
             rows.append(dict(model=model, method=method, repeat=repeat,
                              baseline=base[0], candidate=edited[0], variant=variant["variant_id"],
                              change="сохранить" if before == after else "изменить",
@@ -331,11 +339,22 @@ def compare_variants(table, expected):
                              status_before=original.get("status", "missing"),
                              status_after=changed.get("status", "missing"), defer_before=original.get("defer"),
                              defer_after=changed.get("defer"), decided=ready,
-                             correct=ready and actual == (before, after)))
+                             expected_defer_before=targets[0]["defer_to_human"],
+                             expected_defer_after=variant["defer_to_human"],
+                             expected_conflict_before=targets[0]["conflict_status"],
+                             expected_conflict_after=variant["conflict_status"],
+                             conflict_before=original.get("conflict_status"),
+                             conflict_after=changed.get("conflict_status"),
+                             state_correct=state_ok, conflict_correct=conflict_ok,
+                             defer_correct=defer_ok, correct=state_ok and conflict_ok and defer_ok))
     if not rows:
         raise ValueError("Выберите хотя бы один изменённый случай")
     details = pd.DataFrame(rows)
     summary = (details.groupby(["model", "method", "repeat", "change"], as_index=False)
-               .agg(total=("variant", "size"), decided=("decided", "sum"), correct=("correct", "sum")))
+               .agg(total=("variant", "size"), decided=("decided", "sum"), correct=("correct", "sum"),
+                    state_accuracy=("state_correct", "mean"),
+                    conflict_accuracy=("conflict_correct", "mean"),
+                    defer_accuracy=("defer_correct", "mean")))
+    summary["coverage"] = summary.decided / summary.total
     summary["accuracy"] = summary.correct / summary.total
     return details, summary

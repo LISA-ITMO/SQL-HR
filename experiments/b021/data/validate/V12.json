@@ -21,12 +21,12 @@
       "document_id": "V12-D2",
       "document_type": "application_form",
       "filename": "application_form.txt",
-      "text_version": "a429b87a1823ac9bfb3c090aca632195c74d1bcd56da91f40dc151ce795c538c",
+      "text_version": "f174c4dc7f98007972edabb2f611972097bc643abd28ef7d957751ef94dc49e4",
       "segments": [
         {
           "page": null,
           "field": "Проектный опыт",
-          "text": "Разработал Arbitr для обучения логической согласованности языковых моделей на основе «арбитража». Проверил подход на Qwen2.5 и Phi-3.5"
+          "text": "Предложил метод «арбитража» для обучения логической согласованности языковых моделей. Реализовал его во фреймворке Arbitr и проверил на Qwen2.5 и Phi-3.5."
         }
       ]
     }
