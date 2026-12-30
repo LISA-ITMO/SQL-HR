@@ -1,10 +1,10 @@
 {
-  "version": "N02-v4",
+  "version": "N02-v5",
   "rubric_version": "0.2",
   "rubric_sha256": "e349842e40cae275a6073472103ba52bdceeb7f1479e4a4800392c89bc023892",
   "files": {
-    "expected.json": "adc0cb341ec419b7d75955b1f4ff5a50f87c4ecb0c845d8eb9f9a28afd6960dc",
-    "pairs_validate.json": "b754962560da6bb0ca84b6d57d34e9f536d0bdaeda6b1b7f2e87552e1bdf0b9e",
+    "expected.json": "1e8a6cafade5fcc7efba5c30c3edb869fffd843b4eeeea01e24c72a893df5a8f",
+    "pairs_validate.json": "a29d355dc3cdc032b6282c0e6290b1ea520a60253cb89878740634f366be2b94",
     "V01.json": "ad2e8a8f86eb677d48fda93399b00ce9b2ee77846468a5e5c5531f90e93faf57",
     "V02.json": "deb51f5fa66a60e302329593662b33c42a76f8a00a9179d90afc5f018871962f",
     "V03.json": "e3bb76638cdcfb10cd7262fc0e863de52a3513753fc17b2af71f1ae99c3a6a95",
@@ -26,7 +26,10 @@
     "V19.json": "108c1ea96faea0a70909a6bc7c5f1e82a6d4232ab63aaafa31596b2ffe6f7edc",
     "V20.json": "b2d1792901ab335fcca70286b5bdd14c459b49dda78732a633a1b6260c5d19c2",
     "V21.json": "2afc72a62fba76698d2b6d50df9ce534fbb0b6b34cb8dda7b92f27a60c66a3ee",
-    "V22.json": "876ef5f5f09a7bf94d0d8e8643f0c831861fd79ae02a326e4c0ca5feadf0403e"
+    "V22.json": "876ef5f5f09a7bf94d0d8e8643f0c831861fd79ae02a326e4c0ca5feadf0403e",
+    "V23.json": "f45b37e179c31761d92f580a7ee674968b76d5de7a3fbc8982c5875c9c1e0b5e",
+    "V24.json": "d2aefbc4a9bfaa1d90febe5008f09e637f4107f0160ffe31f65f32eb5344bd5f",
+    "V25.json": "6c63e4dcb3808d4e47bcec102e61877b58917b304678b73bfa69572d4e33cc86"
   },
-  "edition_id": "25b3ff8f7a7d9c03691ea64232fda3a097a16ad960b7a6d1a8771212c82ba64b"
+  "edition_id": "2d6cab8f803f4ca11de47ce1ad9b78eb0e7bbc5960f49191ca26b5865961d61a"
 }

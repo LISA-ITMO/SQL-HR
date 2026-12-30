@@ -196,5 +196,32 @@
     "variant_id": "N02-08-selection",
     "state": "SUPPORTED",
     "reason": "В одной задаче явно подтверждены личный выбор и обучение модели. Выполнены C1–C3."
+  },
+  {
+    "candidate_id": "V23",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V23",
+    "case_id": "N02-09",
+    "variant_id": null,
+    "state": "SUPPORTED",
+    "reason": "Для рекомендаций ленты автор обучил обе модели, сравнил их и явно указал своё решение оставить CatBoost. C1–C3 подтверждены."
+  },
+  {
+    "candidate_id": "V24",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V23",
+    "case_id": "N02-09",
+    "variant_id": "N02-09-rephrase",
+    "state": "SUPPORTED",
+    "reason": "Личный выбор и обучение сохранены. Уточнение об исторических данных не влияет на критерии ML-2.1."
+  },
+  {
+    "candidate_id": "V25",
+    "requirement_id": "ML-2.1",
+    "baseline_id": "V23",
+    "case_id": "N02-09",
+    "variant_id": "N02-09-assigned",
+    "state": "PARTIAL",
+    "reason": "C1 и C2 подтверждены. Личное обучение указано, участие в выборе по одному сравнению не установлено. Поручение само по себе не исключает участия в выборе."
   }
 ]

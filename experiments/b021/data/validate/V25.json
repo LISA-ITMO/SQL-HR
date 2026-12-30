@@ -1,0 +1,21 @@
+{
+  "profile": {
+    "candidate_id": "V25",
+    "projects": []
+  },
+  "documents": [
+    {
+      "document_id": "V25-D1",
+      "document_type": "cv",
+      "filename": "cv.txt",
+      "text_version": "8a0814f0081c5d593dfd043d09172911600523b12476a5b29adc58ee15e42a3d",
+      "segments": [
+        {
+          "page": 1,
+          "field": null,
+          "text": "Рекомендательная модель ленты\nОбъединил логи взаимодействий из PostgreSQL с текстовыми признаками постов (TF-IDF).\nПо заданию руководителя обучил дерево решений и CatBoost, сравнил их по ROC-AUC на более позднем периоде."
+        }
+      ]
+    }
+  ]
+}

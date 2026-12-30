@@ -19,16 +19,16 @@ class ValidateTest(unittest.TestCase):
 
     def test_release(self):
         tasks = pairs(self.data, self.rubric)
-        self.assertEqual(len(tasks), 22)
-        self.assertEqual(len(self.labels), 22)
+        self.assertEqual(len(tasks), 25)
+        self.assertEqual(len(self.labels), 25)
         for cid, requirement in tasks:
             profile = read(self.data / (cid + ".json"))
             self.assertEqual(profile["profile"]["candidate_id"], cid)
             self.assertEqual(requirement, "ML-2.1")
             self.assertEqual(set(profile), {"profile", "documents"})
         details, summary = compare_variants(self.answers, self.labels)
-        self.assertEqual(details.change.value_counts().to_dict(), {"сохранить": 7, "изменить": 8})
-        self.assertEqual(summary.correct.sum(), 15)
+        self.assertEqual(details.change.value_counts().to_dict(), {"сохранить": 8, "изменить": 9})
+        self.assertEqual(summary.correct.sum(), 17)
 
     def test_skills_intent_and_participation(self):
         group = [v for v in self.labels if v["case_id"] == "N02-06"]
@@ -72,23 +72,38 @@ class ValidateTest(unittest.TestCase):
             self.assertIn(marker, text[len(base):])
             self.assertEqual(text[len(base):].count("."), 1)
 
+    def test_feed_uses_explicit_selection_as_the_teaching_baseline(self):
+        group = [v for v in self.labels if v["case_id"] == "N02-09"]
+        self.assertEqual([v["state"] for v in group], ["SUPPORTED", "SUPPORTED", "PARTIAL"])
+        self.assertEqual({v["baseline_id"] for v in group}, {"V23"})
+        texts = []
+        for v in group:
+            docs = read(self.data / (v["candidate_id"] + ".json"))["documents"]
+            self.assertEqual(len(docs), 1)
+            texts.append(docs[0]["segments"][0]["text"].splitlines())
+        self.assertEqual(texts[0][:2], texts[1][:2])
+        self.assertEqual(texts[0][:2], texts[2][:2])
+        self.assertIn("остановился на CatBoost", texts[0][-1])
+        self.assertIn("оставил CatBoost", texts[1][-1])
+        self.assertIn("По заданию руководителя", texts[2][-1])
+
     def test_same_wrong_class_does_not_count(self):
         self.answers.loc[self.answers.candidate.isin(["V01", "V02"]), "state"] = "INSUFFICIENT"
         details, _ = compare_variants(self.answers, self.labels)
-        self.assertEqual(details.correct.sum(), 12)
+        self.assertEqual(details.correct.sum(), 14)
 
     def test_missing_and_deferred_are_in_denominator(self):
         self.answers.loc[self.answers.candidate == "V01", "defer"] = True
         second = self.answers[self.answers.candidate != "V10"].assign(repeat=2, defer=False)
         _, summary = compare_variants(pd.concat([self.answers, second]), self.labels)
-        self.assertEqual(summary.groupby("repeat").decided.sum().to_dict(), {1: 12, 2: 13})
-        self.assertEqual(summary.total.sum(), 30)
+        self.assertEqual(summary.groupby("repeat").decided.sum().to_dict(), {1: 14, 2: 15})
+        self.assertEqual(summary.total.sum(), 34)
 
     def test_missing_edited_row_counts_only_within_planned_cases(self):
         answers = self.answers[self.answers.candidate != "V02"]
         details, summary = compare_variants(answers, self.labels)
-        self.assertEqual(summary.total.sum(), 15)
-        self.assertEqual(summary.correct.sum(), 14)
+        self.assertEqual(summary.total.sum(), 17)
+        self.assertEqual(summary.correct.sum(), 16)
         self.assertEqual(details.loc[details.candidate == "V02", "status_after"].item(), "missing")
         selected = [v for v in self.labels if v["case_id"] == "N02-01"]
         _, summary = compare_variants(answers[answers.candidate.isin(["V01", "V03", "V04"])], selected)
