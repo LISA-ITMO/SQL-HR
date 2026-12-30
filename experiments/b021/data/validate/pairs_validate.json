@@ -98,5 +98,13 @@
   {
     "candidate_id": "V25",
     "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "V26",
+    "requirement_id": "ML-2.1"
+  },
+  {
+    "candidate_id": "V27",
+    "requirement_id": "ML-2.1"
   }
 ]
