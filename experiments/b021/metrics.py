@@ -226,6 +226,8 @@ def references(data, files):
     """Каждый файл — отдельный источник. Пустые строки не являются отрицательными ответами."""
     if data.name in ("synthetic", "validate"):
         return {"expected": index_pairs(read(data / "expected.json"))}
+    manifest = read(data / "manifest.json")
+    pilot = "pairs_68.json" in manifest["files"]
     sources = {}
     for file in files:
         file = Path(file)
@@ -238,8 +240,15 @@ def references(data, files):
         rows = selected[selected.state != ""].to_dict("records")
         if any(row["state"] not in ASSESSMENT_STATES for row in rows):
             raise ValueError(f"Неизвестный класс в {file.name}")
-        if rows:
-            sources[file.stem] = index_pairs(rows)
+        indexed = index_pairs(rows)
+        if pilot and file.stem == "consensus":
+            if "edition_id" not in frame or not frame["edition_id"].eq(manifest["edition_id"]).all():
+                raise ValueError("Выпуск consensus.csv не совпадает с манифестом пилота")
+            expected = index_pairs(read(data / "pairs_68.json"))
+            if len(frame) != 68 or len(indexed) != 68 or indexed.keys() != expected.keys():
+                raise ValueError("В consensus.csv нужны все 68 пар с заполненными статусами")
+        if indexed:
+            sources[file.stem] = indexed
     return sources
 
 

@@ -34,7 +34,7 @@ def pairs(data=DATA, rubric=RUBRIC):
     for name, checksum in manifest["files"].items():
         if hashlib.sha256((data / name).read_bytes()).hexdigest() != checksum:
             raise ValueError(f"Изменён файл {name}")
-    sizes = {"pairs_48.json": 48, "pairs_20.json": 20, "pairs_12.json": 12}
+    sizes = {"pairs_68.json": 68, "pairs_48.json": 48, "pairs_20.json": 20, "pairs_12.json": 12}
     if "pairs_validate.json" in manifest["files"]:
         sizes["pairs_validate.json"] = sum(
             name.startswith("V") and name.endswith(".json") and name[1:-5].isdigit()
@@ -47,7 +47,20 @@ def pairs(data=DATA, rubric=RUBRIC):
     tasks = [(p["candidate_id"], p["requirement_id"]) for p in read(data / filename)]
     catalog = runner.validate_release_rubric(data, rubric, manifest)
     indicators = {r["requirement_id"] for r in catalog["requirements"]}
-    if filename != "pairs_48.json":
+    if filename == "pairs_68.json":
+        if "profiles.json" not in manifest["files"]:
+            raise ValueError("В выпуске пилота нет списка профилей")
+        ids = read(data / "profiles.json")
+        if ids != [f"P{i:03}" for i in range(1, 18)]:
+            raise ValueError("Для пилота нужны профили P001–P017 по порядку")
+        for cid in ids:
+            path = data / f"{cid}.json"
+            if path.name not in manifest["files"] or read(path)["profile"]["candidate_id"] != cid:
+                raise ValueError(f"Профиль {cid} не соответствует манифесту")
+        expected = {(c, r) for c in ids for r in indicators}
+    elif filename == "pairs_48.json":
+        expected = {(c, r) for c in read(data / "first_12.json") for r in indicators}
+    else:
         labels = read(data / "expected.json")
         expected = {(p["candidate_id"], p["requirement_id"]) for p in labels}
         if len(labels) != len(expected):
@@ -55,8 +68,6 @@ def pairs(data=DATA, rubric=RUBRIC):
         if filename == "pairs_validate.json" and (not tasks or any(
                 f"{cid}.json" not in manifest["files"] or rid != "ML-2.1" for cid, rid in tasks)):
             raise ValueError("Некорректный состав validate")
-    else:
-        expected = {(c, r) for c in read(data / "first_12.json") for r in indicators}
     if (len(tasks) != sizes[filename] or len(tasks) != len(set(tasks))
             or set(tasks) != expected or any(r not in indicators for _, r in tasks)):
         raise ValueError("Состав заданий не соответствует выпуску или рубрике")
